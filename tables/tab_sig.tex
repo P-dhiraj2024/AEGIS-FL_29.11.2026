@@ -1,0 +1,25 @@
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Accuracy gain of AEGIS-FL over each baseline (percentage points, mean over the six datasets and seeds). $^\dagger$: AEGIS-FL better with $p<0.05$ (one-sided Wilcoxon signed-rank test, paired over dataset$\times$seed).}
+\label{tab:sig}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccccc}
+\toprule
+Attack & FedAvg & Krum & TrM & Med & FLTr & FLAME & FLD & FrqF \\
+\midrule
+No attack & +0.1$^\dagger$ & +17.2$^\dagger$ & +3.0$^\dagger$ & +3.9$^\dagger$ & +2.5$^\dagger$ & +2.0$^\dagger$ & +1.3$^\dagger$ & +1.5$^\dagger$ \\
+Label flip & +8.4$^\dagger$ & +14.4$^\dagger$ & +5.2$^\dagger$ & +5.4$^\dagger$ & +1.9$^\dagger$ & +5.9$^\dagger$ & +7.1$^\dagger$ & +5.9$^\dagger$ \\
+Sign flip & +66.5$^\dagger$ & +14.8$^\dagger$ & +6.7$^\dagger$ & +7.4$^\dagger$ & +3.0$^\dagger$ & +5.5$^\dagger$ & +48.0$^\dagger$ & +14.0$^\dagger$ \\
+Gaussian & +60.5$^\dagger$ & +15.3$^\dagger$ & +2.2$^\dagger$ & +3.6$^\dagger$ & +2.2$^\dagger$ & +1.1$^\dagger$ & +37.8$^\dagger$ & +8.3$^\dagger$ \\
+LIE & +10.3$^\dagger$ & +49.7$^\dagger$ & +33.5$^\dagger$ & +33.3$^\dagger$ & +5.8$^\dagger$ & +6.0$^\dagger$ & +10.9$^\dagger$ & +5.2$^\dagger$ \\
+Min-Max & +40.9$^\dagger$ & +36.7$^\dagger$ & +45.8$^\dagger$ & +35.8$^\dagger$ & +5.3$^\dagger$ & +11.4$^\dagger$ & +39.0$^\dagger$ & +8.9$^\dagger$ \\
+Min-Sum & +42.1$^\dagger$ & +36.0$^\dagger$ & +47.8$^\dagger$ & +36.3$^\dagger$ & +5.4$^\dagger$ & +10.0$^\dagger$ & +40.6$^\dagger$ & +9.6$^\dagger$ \\
+DBA & +12.5$^\dagger$ & +17.1$^\dagger$ & +3.3$^\dagger$ & +4.1$^\dagger$ & +2.2$^\dagger$ & +1.9$^\dagger$ & +13.8$^\dagger$ & +1.5$^\dagger$ \\
+Neurotoxin & +12.3$^\dagger$ & +20.7$^\dagger$ & +4.5$^\dagger$ & +5.4$^\dagger$ & +2.1$^\dagger$ & +1.9$^\dagger$ & +12.5$^\dagger$ & +6.2$^\dagger$ \\
+Adaptive & +0.1 & +16.1$^\dagger$ & +1.8$^\dagger$ & +2.3$^\dagger$ & +2.2$^\dagger$ & +1.3$^\dagger$ & +0.5$^\dagger$ & +0.9$^\dagger$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

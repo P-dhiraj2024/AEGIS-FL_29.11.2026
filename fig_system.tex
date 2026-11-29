@@ -1,0 +1,128 @@
+% System model and AEGIS-FL architecture (TikZ, included by main.tex)
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=2mm]},
+  box/.style={draw=black!70, rounded corners=2pt, line width=0.6pt, align=center, inner sep=3pt},
+  stp/.style={box, fill=blue!5, text width=3.0cm, minimum height=0.85cm},
+  score/.style={box, fill=orange!8, text width=1.95cm, minimum height=1.05cm},
+  lnk/.style={line width=0.8pt},
+  pics/uav/.style={code={
+      \fill[#1!30, draw=#1!70!black, line width=0.7pt] (-0.26,-0.09) rectangle (0.26,0.09);
+      \foreach \sx in {-1,1}{
+        \draw[#1!70!black, line width=0.9pt] (0.15*\sx,0.09) -- (0.36*\sx,0.21);
+        \draw[#1!70!black, fill=white, line width=0.7pt] (0.36*\sx,0.23) ellipse (0.18 and 0.05);}}},
+  pics/iot/.style={code={
+      \fill[#1, draw=black!70, line width=0.4pt] (-0.09,-0.09) rectangle (0.09,0.09);
+      \draw[black!70, line width=0.5pt] (0,0.09) -- (0,0.22); \fill[black!70] (0,0.23) circle (0.03);}},
+  pics/phone/.style={code={
+      \fill[#1, draw=black!70, line width=0.4pt, rounded corners=0.6pt] (-0.08,-0.13) rectangle (0.08,0.13);
+      \fill[white] (-0.05,-0.07) rectangle (0.05,0.09);}},
+]
+% =====================================================================================
+% (a) three-layer network (Cloud layer / Edge layer of meshed UAVs / IoT layer of device clusters)
+% =====================================================================================
+% ---- cloud layer
+\foreach \x/\y/\r in {2.75/7.7/0.38, 3.35/8.05/0.5, 4.2/8.2/0.6, 5.05/8.05/0.5, 5.7/7.75/0.4}
+  {\draw[blue!60!black, line width=0.8pt, fill=blue!10] (\x,\y) circle (\r);}
+\draw[blue!60!black, line width=0.8pt, fill=blue!10, rounded corners=6pt] (2.4,7.3) rectangle (6.1,7.85);
+\foreach \x/\y/\r in {2.75/7.7/0.38, 3.35/8.05/0.5, 4.2/8.2/0.6, 5.05/8.05/0.5, 5.7/7.75/0.4}
+  {\fill[blue!10] (\x,\y) circle (\r-0.03);}
+\fill[blue!10, rounded corners=5pt] (2.43,7.33) rectangle (6.07,7.82);
+\node[align=center, inner sep=0pt] (cloudtxt) at (4.25,7.85) {\textbf{Cloud}\\[-1pt] {\tiny secure sum $+$ RDP; references $\mathbf{g}^t_c$; detector}};
+\coordinate (cloudS) at (4.25,7.3);
+\node[font=\scriptsize\bfseries, anchor=west] at (-0.45,8.35) {Cloud layer};
+% ---- edge layer (UAV swarm with mesh links)
+\draw[dashed, gray!60!black, line width=0.6pt] (-0.1,4.25) -- (7.9,4.25) -- (8.6,6.45) -- (0.6,6.45) -- cycle;
+\node[font=\scriptsize\bfseries, anchor=west] at (-0.45,6.75) {Edge layer};
+\coordinate (U1) at (0.9,5.25); \coordinate (U2) at (2.75,4.7); \coordinate (U3) at (5.0,4.75);
+\coordinate (U4) at (7.35,5.3); \coordinate (U5) at (2.35,6.0); \coordinate (UM) at (6.15,6.0);
+\foreach \a/\b in {U1/U5, U1/U2, U2/U5, U2/U3, U3/UM, U3/U4, U4/UM, U5/UM, U5/U3, U2/UM}
+  {\draw[black!55, line width=0.45pt] (\a) -- (\b);}
+\node[fill=white, inner sep=1pt] at (4.2,5.55) {mesh link};
+\foreach \u/\n/\lp in {U1/UAV 1/left, U2/UAV 2/below, U3/UAV 3/below, U4/UAV 4/right, U5/UAV 5/left, UM/UAV $M$/right}
+  {\pic at (\u) {uav=blue}; \node[\lp=7pt, inner sep=1pt] at (\u) {\n};}
+\draw[line width=2.2pt, teal!45, <->] ($(cloudS)+(-1.1,0)$) -- ($(U5)+(0.15,0.3)$);
+\draw[line width=2.2pt, teal!45, <->] ($(cloudS)+(1.1,0)$) -- ($(UM)+(-0.15,0.3)$);
+\node[teal!40!black, align=left, anchor=west, inner sep=1pt] at (6.45,7.25) {backhaul:\\ masked accepted $\uparrow$\\ $\mathbf{w}^t$, $\mathbf{g}^t_c$ $\downarrow$};
+% ---- IoT layer (clusters of IoT nodes / smartphones)
+\draw[black!70, line width=0.6pt] (4.05,2.0) ellipse (4.4 and 1.75);
+\node[font=\scriptsize\bfseries, anchor=west] at (-0.45,3.95) {IoT layer};
+\node[font=\scriptsize\bfseries] at (7.55,0.75) {IoDs};
+\draw[teal!60!black, line width=0.5pt] (1.45,2.1) ellipse (1.25 and 0.72); \node at (1.45,2.6) {Cluster 1};
+\draw[gray!60!black, line width=0.5pt] (3.85,3.0) ellipse (1.05 and 0.48); \node at (3.85,3.3) {Cluster 2};
+\draw[green!50!black, line width=0.5pt] (3.95,1.0) ellipse (1.2 and 0.5); \node at (3.95,1.32) {Cluster 3};
+\draw[orange!80!black, line width=0.5pt] (6.45,2.15) ellipse (1.3 and 0.72); \node at (6.45,2.65) {Cluster $K$};
+\node at (5.25,1.85) {$\cdots$};
+\foreach \x/\y in {0.75/1.95, 1.3/1.65, 2.2/2.1, 3.45/2.85, 4.25/2.9, 3.5/0.85, 4.45/0.95, 5.9/1.85, 6.6/1.7, 7.15/2.25}
+  {\pic at (\x,\y) {iot=green!45};}
+\foreach \x/\y in {1.05/2.3, 1.95/1.7, 3.9/2.75, 3.95/0.75, 6.25/2.2, 7.0/1.95}
+  {\pic at (\x,\y) {phone=cyan!45};}
+\pic at (1.65,2.15) {iot=red!65}; \pic at (4.05,3.05) {phone=red!65}; \pic at (3.0,1.05) {iot=red!65};
+\pic at (6.85,2.45) {phone=red!65};
+% ---- A2G uplinks (cluster -> UAV)
+\draw[line width=2.0pt, blue!65, opacity=0.8] (1.45,2.4) -- (U1);
+\draw[line width=1.0pt, violet!35] (1.5699999999999998,2.4) -- ($(U1)+(0.12,0)$);
+\draw[line width=2.0pt, blue!65, opacity=0.8] (3.95,1.2) -- (U2);
+\draw[line width=1.0pt, violet!35] (4.07,1.2) -- ($(U2)+(0.12,0)$);
+\draw[line width=2.0pt, blue!65, opacity=0.8] (3.85,3.15) -- (U3);
+\draw[line width=1.0pt, violet!35] (3.97,3.15) -- ($(U3)+(0.12,0)$);
+\draw[line width=2.0pt, blue!65, opacity=0.8] (6.45,2.45) -- (U4);
+\draw[line width=1.0pt, violet!35] (6.57,2.45) -- ($(U4)+(0.12,0)$);
+\node[fill=white, inner sep=1pt, align=center] at (5.55,3.55) {A2G uplink \eqref{eq:plos}--\eqref{eq:rate}};
+% ---- legend (bordered)
+\node[draw=black!60, line width=0.5pt, fill=white, inner sep=3pt, anchor=south west] (leg) at (-0.45,-0.55)
+  {\begin{tikzpicture}[baseline]
+     \pic at (0,0) {iot=green!45}; \node[anchor=west] at (0.15,0) {IoT node (5 steps)};
+     \pic at (2.45,0) {phone=cyan!45}; \node[anchor=west] at (2.6,0) {smartphone (10 steps)};
+     \pic at (5.25,0) {iot=red!65}; \pic at (5.5,0) {phone=red!65}; \node[anchor=west] at (5.65,0) {attacker};
+     \draw[line width=2pt, blue!65] (7.0,0) -- (7.4,0); \node[anchor=west] at (7.45,0) {uplink};
+   \end{tikzpicture}};
+% =====================================================================================
+% (b) AEGIS-FL edge filter
+% =====================================================================================
+
+\node[box, fill=gray!8, text width=3.0cm] (in) at (10.8,7.55) {client updates $\Delta\mathbf{w}^t_i$\\ (deadline met)};
+\node[stp] (sk) at (10.8,6.3) {layer-wise JL sketch\\ $\mathbf{s}^t_i$ \eqref{eq:sketch}, shared secret $\mathbf{R}$};
+\node[stp] (ce) at (10.8,5.0) {centre $\mathbf{s}^t_i-\mathbf{c}^t$, append per-layer log-norms};
+\node[box, fill=gray!8, text width=2.9cm] (ref) at (17.9,7.55) {reference updates (root data)\\ same pipeline $\rightarrow$ scores};
+\node[box, fill=orange!5, text width=2.4cm] (gan) at (14.2,7.55) {GAN red team $G_\xi$\\ hardens the VAE \eqref{eq:gan}};
+\node[box, fill=yellow!12, text width=2.5cm] (rep) at (15.6,6.3) {reputation $\rho_i$ \eqref{eq:rep}:\\ scheduling, probation};
+% four scores
+\node[score] (s1) at (9.55,3.35) {VAE score\\ \eqref{eq:score}};
+\node[score] (s2) at (11.75,3.35) {norm excess\\ (same step budget)};
+\node[score] (s3) at (13.95,3.35) {misalignment\\ $-\cos(\Delta\mathbf{w}_l,\mathbf{g}_{c,l})$};
+\node[score] (s4) at (16.15,3.35) {collusion\\ $\max_{j}\cos(\mathbf{s}_i,\mathbf{s}_j)$};
+\node[box, fill=violet!7, text width=8.3cm] (cp) at (12.85,1.85)
+  {online conformal p-values vs.\ FIFO buffers of clean reference scores \eqref{eq:conformal};
+   reject if $\min_m p^{(m)}_i\le\alpha_t/J$ (Bonferroni, $J{=}4$); adaptive $\alpha_t$ (ACI)};
+\node[box, fill=green!10, text width=3.1cm] (acc) at (10.4,0.45) {\textbf{accept}: clip to $C^t$, pairwise mask, forward};
+\node[box, fill=red!8, text width=3.1cm] (rej) at (15.0,0.45) {\textbf{reject}: not forwarded (saves backhaul)};
+% flow
+\draw[lnk, ->] (in) -- (sk);
+\draw[lnk, ->] (sk) -- (ce);
+\draw[lnk, ->] (ce.south) -- ++(0,-0.35) -| (s1.north);
+\draw[lnk, ->] (ce.south) -- ++(0,-0.35) -| (s2.north);
+\draw[lnk, ->] (ce.east) -| (s3.north);
+\draw[lnk, ->] (ce.east) -| (s4.north);
+\draw[lnk, ->, orange!70!black] (gan.south) -- (s1.north east);
+\draw[lnk, ->, gray!60!black] (ref.south) |- (cp.east);
+\node[gray!50!black, anchor=west, align=left] at (17.95,4.6) {calibration\\ buffers};
+\foreach \s in {s1,s2,s3,s4}{\draw[lnk, ->] (\s.south) -- (\s.south |- cp.north);}
+\draw[lnk, ->, green!45!black] (cp.south -| acc.north) -- (acc.north);
+\draw[lnk, ->, red!60!black] (cp.south -| rej.north) -- (rej.north);
+\draw[lnk, ->, yellow!45!black] (acc.south) -- ++(0,-0.3) -| (17.4,0.15) |- (rep.east);
+\draw[lnk, yellow!45!black] (rej.south) -- ++(0,-0.3);
+\node[yellow!35!black, anchor=west] at (17.45,5.45) {decisions};
+\node[font=\small] at (4.1,-0.95) {(a)};
+\node[font=\small] at (13.6,-0.95) {(b)};
+\end{tikzpicture}}
+\caption{System model and AEGIS-FL architecture. (a) Three-layer network: clusters of heterogeneous IoT nodes and smartphones (IoT layer) upload local updates
+over A2G links to a swarm of meshed UAV edge servers (edge layer); a fraction $\gamma$ of them is compromised. UAVs filter updates and forward only
+accepted, clipped and masked updates (and the sketches of trusted clients) to the cloud, which aggregates them
+securely, adds RDP noise, computes the trusted reference from its clean root set and retrains the detector.
+(b) AEGIS-FL edge filter run by every UAV in round $t$: sketch, four complementary nonconformity scores calibrated on reference updates,
+Bonferroni-combined conformal decision, reputation-based scheduling and adaptive $\alpha$.}
+\label{fig:system}
+\end{figure*}

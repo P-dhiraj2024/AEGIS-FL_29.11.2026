@@ -1,0 +1,148 @@
+% ==============================================================
+% Cover Letter -- IEEE Transactions on Network and Service Management (TNSM)
+% Submission of: "AEGIS-FL: Conformally Calibrated Multi-Test Update
+%                Filtering for Byzantine-Robust Federated Learning in
+%                UAV-Assisted Edge Networks"
+% Compile: pdflatex cover
+% ==============================================================
+\documentclass[11pt,a4paper]{letter}
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\signature{Dhiraj Pandey \\ (On behalf of all co-authors)}
+\address{Dhiraj Pandey\\
+         Department of Electronics Engineering\\
+         Indian Institute of Technology (BHU) Varanasi\\
+         Varanasi, Uttar Pradesh 221005, India\\
+         Email: dhirajpandey.rs.ece24@itbhu.ac.in}
+
+\begin{document}
+
+\begin{letter}{Prof.\ Roberto Riggio \\
+               Editor-in-Chief \\
+               IEEE Transactions on Network and Service Management \\
+               IEEE Communications Society}
+
+\opening{Dear Editor-in-Chief,}
+
+We are pleased to submit our manuscript titled
+\textbf{``AEGIS-FL: Conformally Calibrated Multi-Test Update Filtering for
+Byzantine-Robust Federated Learning in UAV-Assisted Edge Networks''}
+for consideration as a regular paper in the
+\emph{IEEE Transactions on Network and Service Management} (TNSM).
+
+\medskip\noindent\textbf{Scope and fit.}
+UAV-assisted edge networks increasingly host federated learning services
+such as distributed intrusion detection for IoT fields and drone swarms.
+Managing these services reliably requires a defense that works at the
+UAV edge, respects UAV energy and backhaul budgets, and is compatible
+with secure aggregation and user-level differential privacy. Our
+manuscript proposes and evaluates such a defense, placing it squarely
+within the aims and scope of TNSM: management of network-resident
+learning services, edge/cloud orchestration, security management of
+heterogeneous IoT federations, and UAV-assisted edge computing.
+
+\medskip\noindent\textbf{Summary of contributions.}
+\begin{enumerate}
+    \item \emph{Edge fingerprinting of model updates.}
+    Each UAV edge server sketches every received update with a
+    layer-wise Johnson--Lindenstrauss projection and per-layer
+    log-norms, giving a fixed-size, privacy-friendly fingerprint
+    computed before secure aggregation.
+    \item \emph{Four complementary conformal tests.}
+    A VAE score (hardened by a GAN red team), a norm-excess score per
+    local-step budget, a misalignment score with a trusted reference
+    direction, and a collusion score are each calibrated online on
+    clean reference updates and combined by Bonferroni-corrected
+    conformal p-values with an adaptive target~$\alpha$, bounding the
+    benign rejection rate under exchangeability.
+    \item \emph{Two-tier, privacy-compatible placement.}
+    Detection runs at the UAV \emph{before} pairwise-mask secure
+    aggregation; the cloud adds R\'enyi-DP noise; a decaying reputation
+    keeps repeatedly flagged clients off the schedule. We bound the
+    stationarity gap by the attackers' share \emph{after} filtering.
+    \item \emph{Reproducible three-tier simulator and comprehensive
+    evaluation.} Six datasets (CICIoT2023, Edge-IIoTset, SensIT,
+    Fashion-MNIST, FEMNIST, CIFAR-10), nine attacks plus a
+    defense-aware adaptive attacker, eight baselines, 300 rounds,
+    2{,}700 seeded runs. Over the main grid AEGIS-FL holds
+    \textbf{78.4\%} mean accuracy under attack (78.9\% without),
+    is significantly better than every baseline on
+    \textbf{79 of~80} (attack, baseline) pairs (one-sided Wilcoxon,
+    $p<0.05$), and cuts Neurotoxin backdoor success from
+    \textbf{92.8\%} (FedAvg) to \textbf{46.9\%}. Edge filtering also
+    reduces UAV$\to$cloud backhaul under attack.
+\end{enumerate}
+
+\medskip\noindent\textbf{Fit with TNSM.}
+The paper addresses three themes central to TNSM: (i) secure and
+dependable management of federated services at the network edge;
+(ii) privacy- and energy-aware orchestration of heterogeneous
+IoT/mobile devices served by UAV edge servers; and (iii) measurement
+and reporting of operational cost (defense time, backhaul, UAV energy,
+effective attacker share) alongside accuracy. Our prior UAV-assisted
+hierarchical FL work was published in TNSM in~2026 and is the natural
+substrate on which the current contribution builds.
+
+\medskip\noindent\textbf{Honest limitations.}
+In the spirit of transparent reporting, we note upfront in the
+abstract and in Section~VI that (a)~distributed backdoors (DBA) at
+$\gamma=0.3$ remain unsolved by every evaluated defense, (b)~the
+empirical benign rejection rate can exceed the target~$\alpha$ by up
+to about a factor of two for $\alpha\geq0.05$, and (c)~our ablation
+does not credit the generative (VAE/GAN) component, so the measured
+robustness is attributed to the feature design and the calibrated
+combination of tests. These are discussed and quantified rather than
+hidden.
+
+\medskip\noindent\textbf{Originality and exclusivity.}
+This manuscript is original, has not been published elsewhere, and is
+not under consideration by any other journal or conference. All
+co-authors have read and approved the submission. No part of the work
+has prior copyright encumbrance. All datasets used are publicly
+available under their respective licenses; UAVIDS-2025 and UAV-NIDD
+are explicitly listed as future-work datasets and are not claimed to
+have been evaluated here.
+
+\medskip\noindent\textbf{Reproducibility.}
+All 2{,}700 runs of the main grid use fixed seeds (0--4) and a pinned
+software environment. Every number in a table or figure is regenerated
+from \texttt{results/runs/} by \texttt{scripts/make\_tables.py} and
+\texttt{scripts/make\_figures.py}. Source code, configuration files
+and dataset partitioning scripts will be released publicly on GitHub
+upon acceptance; a review-time anonymized URL can be provided on
+request.
+
+\medskip\noindent\textbf{Supplementary material.}
+We attach a supplementary PDF containing (i)~per-cell accuracy tables
+with standard deviations across the five seeds of the main grid for
+all six datasets, (ii)~hyperparameter settings of every baseline, and
+(iii)~the convergence curves for every (attack, defense, dataset)
+cell.
+
+\medskip\noindent\textbf{Suggested reviewers.}
+We would be grateful if the following experts could be considered:
+\begin{itemize}
+    \item \emph{[Suggested Reviewer 1 — Name, Affiliation, email]}
+    \item \emph{[Suggested Reviewer 2 — Name, Affiliation, email]}
+    \item \emph{[Suggested Reviewer 3 — Name, Affiliation, email]}
+    \item \emph{[Suggested Reviewer 4 — Name, Affiliation, email]}
+\end{itemize}
+\emph{Reviewers to exclude (optional):}
+\emph{[Name, Affiliation, email, and brief reason, if any].}
+
+\medskip\noindent\textbf{Corresponding author.}
+Dhiraj Pandey, Department of Electronics Engineering, Indian Institute
+of Technology (BHU) Varanasi, Varanasi, UP--221005, India;
+\href{mailto:dhirajpandey.rs.ece24@itbhu.ac.in}{dhirajpandey.rs.ece24@itbhu.ac.in}.
+
+We look forward to your consideration and are happy to provide any
+further information the editorial office may need. We thank you and
+the reviewers in advance for the time taken to evaluate our work.
+
+\closing{Sincerely,}
+
+\end{letter}
+\end{document}

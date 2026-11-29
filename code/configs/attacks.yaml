@@ -1,0 +1,4 @@
+base: default.yaml
+sweep:
+  attack.type: [none, label_flip, sign_flip, gaussian, lie, min_max, min_sum, dba, neurotoxin, adaptive]
+  attack.ratio: [0.1, 0.2, 0.3, 0.4, 0.5]

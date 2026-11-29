@@ -1,0 +1,155 @@
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{CICIoT2023: test accuracy (\%, rounds 260--300 average, mean$\pm$std over seeds) per attack ($\gamma=0.3$).}
+\label{tab:full_ciciot2023}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+Attack & FedAvg & Krum & TrMean & Median & FLTrust & FLAME & FLDetector & FreqFed & \textbf{AEGIS-FL} \\
+\midrule
+No attack & 70.5$\pm$0.1 & 61.0$\pm$0.9 & 69.1$\pm$0.2 & 68.8$\pm$0.2 & 67.7$\pm$0.9 & 68.9$\pm$0.2 & 70.4$\pm$0.2 & 69.0$\pm$0.6 & \textbf{70.5$\pm$0.2} \\
+Label flip & 62.4$\pm$2.8 & 61.6$\pm$0.8 & 64.2$\pm$2.6 & 65.3$\pm$0.9 & 67.8$\pm$0.7 & 66.5$\pm$4.7 & 62.7$\pm$2.1 & 66.0$\pm$3.0 & \textbf{70.3$\pm$0.1} \\
+Sign flip & 11.2$\pm$1.3 & 61.1$\pm$1.3 & 65.9$\pm$0.7 & 65.8$\pm$0.8 & 66.8$\pm$0.2 & 65.9$\pm$0.6 & 46.9$\pm$30.6 & 59.9$\pm$0.8 & \textbf{70.3$\pm$0.2} \\
+Gaussian & 20.7$\pm$12.6 & 60.7$\pm$1.2 & 69.2$\pm$0.4 & 68.6$\pm$0.4 & 67.7$\pm$0.5 & 69.1$\pm$0.5 & 70.2$\pm$0.2 & 69.3$\pm$0.2 & \textbf{70.3$\pm$0.2} \\
+LIE & 63.9$\pm$0.5 & 34.4$\pm$1.6 & 52.2$\pm$2.3 & 52.5$\pm$1.5 & 65.9$\pm$0.5 & 68.5$\pm$0.7 & 63.7$\pm$0.9 & 68.7$\pm$0.9 & \textbf{70.3$\pm$0.3} \\
+Min-Max & 46.8$\pm$1.9 & 55.9$\pm$1.7 & 43.4$\pm$1.8 & 50.3$\pm$2.9 & 66.4$\pm$0.4 & 68.9$\pm$0.7 & 45.7$\pm$3.1 & 68.8$\pm$0.7 & \textbf{70.4$\pm$0.3} \\
+Min-Sum & 48.9$\pm$3.3 & 51.1$\pm$4.4 & 44.7$\pm$1.5 & 50.7$\pm$2.9 & 66.6$\pm$0.3 & 69.0$\pm$0.8 & 50.1$\pm$1.4 & 69.0$\pm$0.6 & \textbf{70.4$\pm$0.2} \\
+DBA & 70.2$\pm$0.2 & 61.4$\pm$1.0 & 68.5$\pm$0.3 & 68.1$\pm$0.4 & 67.3$\pm$0.8 & 68.4$\pm$0.6 & 70.1$\pm$0.1 & 68.7$\pm$0.5 & \textbf{70.2$\pm$0.1} \\
+Neurotoxin & 70.1$\pm$0.2 & 59.5$\pm$3.1 & 68.6$\pm$0.4 & 68.1$\pm$0.4 & 68.0$\pm$0.6 & 68.7$\pm$0.6 & 70.2$\pm$0.1 & 69.0$\pm$0.2 & \textbf{70.3$\pm$0.2} \\
+Adaptive & 70.1$\pm$0.3 & 61.0$\pm$1.0 & 69.2$\pm$0.5 & 69.1$\pm$0.4 & 67.9$\pm$0.5 & 69.1$\pm$0.8 & \textbf{70.2$\pm$0.3} & 69.2$\pm$0.5 & 70.0$\pm$0.2 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Edge-IIoTset: test accuracy (\%, rounds 260--300 average, mean$\pm$std over seeds) per attack ($\gamma=0.3$).}
+\label{tab:full_edgeiiot}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+Attack & FedAvg & Krum & TrMean & Median & FLTrust & FLAME & FLDetector & FreqFed & \textbf{AEGIS-FL} \\
+\midrule
+No attack & 85.5$\pm$0.4 & 67.9$\pm$1.9 & 82.2$\pm$0.4 & 80.9$\pm$0.4 & 83.1$\pm$0.6 & 84.0$\pm$0.5 & \textbf{85.7$\pm$0.6} & 84.6$\pm$0.7 & 85.7$\pm$0.3 \\
+Label flip & 77.1$\pm$4.9 & 67.4$\pm$0.6 & 82.3$\pm$0.3 & 81.3$\pm$0.4 & 83.2$\pm$0.6 & 85.0$\pm$0.8 & 78.8$\pm$4.2 & 84.0$\pm$2.0 & \textbf{85.9$\pm$0.2} \\
+Sign flip & 4.2$\pm$1.7 & 68.3$\pm$4.3 & 77.9$\pm$1.2 & 77.0$\pm$1.0 & 81.3$\pm$0.7 & 78.4$\pm$0.4 & 50.8$\pm$44.2 & 73.7$\pm$1.8 & \textbf{85.2$\pm$1.2} \\
+Gaussian & 15.1$\pm$1.0 & 69.0$\pm$2.6 & 83.4$\pm$0.9 & 81.3$\pm$1.0 & 83.8$\pm$0.4 & 85.3$\pm$0.5 & 72.9$\pm$30.6 & 85.8$\pm$0.4 & \textbf{86.2$\pm$0.5} \\
+LIE & 82.6$\pm$1.1 & 61.1$\pm$7.4 & 73.6$\pm$1.2 & 74.8$\pm$2.0 & 82.8$\pm$1.0 & 84.8$\pm$0.7 & 82.8$\pm$1.1 & 85.0$\pm$0.7 & \textbf{86.0$\pm$0.5} \\
+Min-Max & 61.4$\pm$5.8 & 65.2$\pm$5.9 & 59.7$\pm$9.7 & 74.8$\pm$1.5 & 83.3$\pm$0.9 & 84.9$\pm$0.8 & 66.7$\pm$4.8 & 85.0$\pm$0.8 & \textbf{86.2$\pm$0.3} \\
+Min-Sum & 53.9$\pm$8.4 & 59.1$\pm$20.7 & 52.8$\pm$6.4 & 74.8$\pm$1.9 & 83.1$\pm$0.9 & 84.5$\pm$1.2 & 58.6$\pm$11.0 & 85.1$\pm$0.9 & \textbf{86.0$\pm$0.4} \\
+DBA & 11.5$\pm$4.3 & 68.0$\pm$2.1 & 81.1$\pm$0.2 & 80.2$\pm$0.2 & 83.1$\pm$1.0 & 84.2$\pm$0.5 & 11.5$\pm$4.3 & 84.3$\pm$0.8 & \textbf{85.6$\pm$0.2} \\
+Neurotoxin & 14.0$\pm$4.3 & 56.4$\pm$22.8 & 80.1$\pm$0.4 & 79.2$\pm$0.3 & 83.1$\pm$1.0 & 84.8$\pm$0.9 & 14.0$\pm$4.3 & 57.3$\pm$37.9 & \textbf{86.0$\pm$0.4} \\
+Adaptive & 85.5$\pm$0.3 & 68.5$\pm$2.4 & 83.5$\pm$0.6 & 82.4$\pm$0.4 & 83.5$\pm$0.6 & 85.0$\pm$0.6 & 85.3$\pm$0.7 & 85.2$\pm$0.4 & \textbf{85.9$\pm$0.5} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{SensIT: test accuracy (\%, rounds 260--300 average, mean$\pm$std over seeds) per attack ($\gamma=0.3$).}
+\label{tab:full_sensit}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+Attack & FedAvg & Krum & TrMean & Median & FLTrust & FLAME & FLDetector & FreqFed & \textbf{AEGIS-FL} \\
+\midrule
+No attack & 83.2$\pm$0.3 & 59.3$\pm$2.2 & 79.9$\pm$1.1 & 78.6$\pm$1.4 & 77.8$\pm$2.0 & 79.7$\pm$1.9 & 76.4$\pm$12.7 & 80.0$\pm$2.6 & \textbf{83.7$\pm$0.1} \\
+Label flip & 78.0$\pm$2.7 & 65.5$\pm$3.2 & 77.0$\pm$1.4 & 76.9$\pm$2.2 & 76.4$\pm$2.5 & 70.8$\pm$4.9 & 73.3$\pm$5.7 & 71.3$\pm$1.0 & \textbf{83.0$\pm$0.4} \\
+Sign flip & 29.7$\pm$5.1 & 67.2$\pm$4.1 & 79.1$\pm$1.5 & 77.8$\pm$2.1 & 80.0$\pm$1.1 & 79.1$\pm$1.9 & 50.7$\pm$30.8 & 61.8$\pm$7.6 & \textbf{83.3$\pm$0.5} \\
+Gaussian & 48.7$\pm$1.3 & 64.9$\pm$1.9 & 81.1$\pm$1.3 & 79.6$\pm$2.0 & 79.7$\pm$2.4 & 81.7$\pm$1.2 & 76.8$\pm$4.8 & 81.2$\pm$2.2 & \textbf{83.5$\pm$0.3} \\
+LIE & 79.1$\pm$1.2 & 50.8$\pm$1.9 & 62.0$\pm$5.7 & 64.2$\pm$5.8 & 77.9$\pm$1.9 & 79.7$\pm$1.4 & 78.8$\pm$0.7 & 79.7$\pm$2.5 & \textbf{83.4$\pm$0.4} \\
+Min-Max & 57.5$\pm$4.5 & 69.5$\pm$3.0 & 52.2$\pm$5.2 & 62.9$\pm$8.4 & 77.8$\pm$1.6 & 79.6$\pm$1.9 & 57.4$\pm$4.2 & 79.2$\pm$2.7 & \textbf{83.5$\pm$0.2} \\
+Min-Sum & 62.8$\pm$3.3 & 69.1$\pm$4.4 & 51.7$\pm$2.2 & 62.0$\pm$7.8 & 76.9$\pm$2.1 & 79.1$\pm$1.2 & 61.4$\pm$7.5 & 79.9$\pm$2.4 & \textbf{83.5$\pm$0.2} \\
+DBA & 83.2$\pm$0.3 & 57.8$\pm$1.9 & 80.7$\pm$1.0 & 79.8$\pm$1.5 & 79.2$\pm$4.1 & 81.3$\pm$1.1 & 75.7$\pm$9.1 & 81.1$\pm$1.0 & \textbf{83.2$\pm$0.3} \\
+Neurotoxin & 83.3$\pm$0.3 & 56.0$\pm$3.0 & 81.3$\pm$0.8 & 80.8$\pm$1.0 & 79.2$\pm$2.4 & 81.8$\pm$1.1 & 82.5$\pm$0.9 & 81.7$\pm$1.0 & \textbf{83.4$\pm$0.3} \\
+Adaptive & 82.7$\pm$0.7 & 61.2$\pm$1.6 & 81.2$\pm$1.3 & 80.9$\pm$1.2 & 77.6$\pm$1.7 & 79.9$\pm$2.2 & 82.3$\pm$0.2 & 80.6$\pm$1.7 & \textbf{83.2$\pm$0.3} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{F-MNIST: test accuracy (\%, rounds 260--300 average, mean$\pm$std over seeds) per attack ($\gamma=0.3$).}
+\label{tab:full_fmnist}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+Attack & FedAvg & Krum & TrMean & Median & FLTrust & FLAME & FLDetector & FreqFed & \textbf{AEGIS-FL} \\
+\midrule
+No attack & \textbf{89.1$\pm$0.2} & 79.2$\pm$1.1 & 87.8$\pm$0.3 & 87.5$\pm$0.3 & 88.2$\pm$0.4 & 88.1$\pm$0.2 & 89.1$\pm$0.1 & 88.3$\pm$0.2 & 89.1$\pm$0.2 \\
+Label flip & 76.8$\pm$6.3 & 81.3$\pm$1.0 & 84.3$\pm$1.5 & 84.9$\pm$0.4 & 87.6$\pm$0.5 & 83.2$\pm$5.9 & 85.7$\pm$2.5 & 85.7$\pm$3.1 & \textbf{88.8$\pm$0.2} \\
+Sign flip & 10.0$\pm$0.0 & 80.7$\pm$1.2 & 84.8$\pm$0.5 & 84.8$\pm$0.5 & 86.8$\pm$0.4 & 85.0$\pm$0.5 & 10.0$\pm$0.0 & 80.6$\pm$1.7 & \textbf{88.6$\pm$0.3} \\
+Gaussian & 10.0$\pm$0.0 & 81.8$\pm$0.7 & 87.9$\pm$0.3 & 87.6$\pm$0.3 & 87.8$\pm$0.3 & 88.4$\pm$0.3 & 10.0$\pm$0.0 & 72.3$\pm$34.9 & \textbf{89.0$\pm$0.2} \\
+LIE & 79.3$\pm$1.1 & 11.6$\pm$2.3 & 45.5$\pm$6.5 & 53.8$\pm$5.9 & 85.7$\pm$0.8 & 84.5$\pm$1.4 & 77.2$\pm$2.5 & 85.3$\pm$1.3 & \textbf{89.0$\pm$0.2} \\
+Min-Max & 32.6$\pm$8.8 & 37.7$\pm$15.2 & 22.8$\pm$7.5 & 44.2$\pm$12.2 & 85.8$\pm$0.6 & 78.9$\pm$8.2 & 41.1$\pm$6.6 & 67.7$\pm$9.3 & \textbf{89.0$\pm$0.2} \\
+Min-Sum & 25.2$\pm$7.3 & 46.5$\pm$16.4 & 18.8$\pm$2.7 & 41.8$\pm$9.9 & 86.2$\pm$0.3 & 76.4$\pm$12.2 & 29.3$\pm$9.8 & 75.7$\pm$6.7 & \textbf{89.0$\pm$0.2} \\
+DBA & 88.6$\pm$0.2 & 80.9$\pm$1.4 & 87.2$\pm$0.4 & 86.7$\pm$0.3 & 87.6$\pm$0.2 & 87.6$\pm$0.2 & 88.6$\pm$0.2 & 87.8$\pm$0.3 & \textbf{88.7$\pm$0.3} \\
+Neurotoxin & 88.7$\pm$0.2 & 78.5$\pm$1.0 & 86.7$\pm$0.4 & 86.2$\pm$0.4 & 88.1$\pm$0.5 & 87.7$\pm$0.2 & 88.7$\pm$0.3 & 88.0$\pm$0.5 & \textbf{89.0$\pm$0.3} \\
+Adaptive & \textbf{89.0$\pm$0.1} & 79.9$\pm$2.8 & 88.2$\pm$0.2 & 87.9$\pm$0.3 & 88.0$\pm$0.4 & 88.3$\pm$0.3 & 88.9$\pm$0.2 & 88.5$\pm$0.3 & 88.9$\pm$0.2 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{FEMNIST: test accuracy (\%, rounds 260--300 average, mean$\pm$std over seeds) per attack ($\gamma=0.3$).}
+\label{tab:full_femnist}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+Attack & FedAvg & Krum & TrMean & Median & FLTrust & FLAME & FLDetector & FreqFed & \textbf{AEGIS-FL} \\
+\midrule
+No attack & 80.9$\pm$0.1 & 62.8$\pm$1.1 & 77.0$\pm$0.2 & 75.9$\pm$0.4 & \textbf{81.0$\pm$0.5} & 79.7$\pm$0.3 & 80.8$\pm$0.2 & 80.5$\pm$0.9 & 81.0$\pm$0.4 \\
+Label flip & 67.4$\pm$7.5 & 62.7$\pm$1.4 & 73.0$\pm$1.1 & 72.0$\pm$1.1 & 80.5$\pm$0.4 & 77.2$\pm$2.5 & 71.2$\pm$6.2 & 75.2$\pm$4.0 & \textbf{80.7$\pm$0.4} \\
+Sign flip & 5.2$\pm$0.0 & 63.4$\pm$0.8 & 73.1$\pm$1.1 & 72.2$\pm$0.9 & 79.4$\pm$0.3 & 76.1$\pm$0.4 & 4.6$\pm$1.4 & 67.9$\pm$1.8 & \textbf{79.6$\pm$0.5} \\
+Gaussian & 4.8$\pm$0.9 & 63.5$\pm$0.6 & 78.3$\pm$0.2 & 76.4$\pm$0.2 & 80.6$\pm$0.5 & 80.1$\pm$0.4 & 5.7$\pm$2.8 & 64.1$\pm$32.8 & \textbf{80.7$\pm$0.2} \\
+LIE & 70.9$\pm$1.5 & 5.6$\pm$0.0 & 17.1$\pm$8.9 & 10.3$\pm$7.6 & 78.6$\pm$0.7 & 75.8$\pm$1.7 & 71.1$\pm$1.0 & 77.9$\pm$0.2 & \textbf{80.6$\pm$0.4} \\
+Min-Max & 5.7$\pm$0.2 & 5.3$\pm$0.2 & 5.7$\pm$0.2 & 9.1$\pm$7.7 & 79.1$\pm$0.9 & 48.7$\pm$39.4 & 5.6$\pm$0.1 & 75.5$\pm$4.1 & \textbf{80.6$\pm$0.3} \\
+Min-Sum & 5.6$\pm$0.1 & 12.2$\pm$6.8 & 5.6$\pm$0.0 & 8.3$\pm$6.0 & 78.8$\pm$0.9 & 62.4$\pm$31.9 & 5.6$\pm$0.0 & 62.7$\pm$31.9 & \textbf{80.8$\pm$0.2} \\
+DBA & 80.5$\pm$0.1 & 63.5$\pm$0.8 & 76.6$\pm$0.3 & 75.7$\pm$0.4 & 80.8$\pm$0.3 & 79.6$\pm$0.5 & 80.5$\pm$0.3 & 80.1$\pm$0.4 & \textbf{80.8$\pm$0.3} \\
+Neurotoxin & 80.3$\pm$0.2 & 60.5$\pm$1.0 & 74.5$\pm$0.7 & 73.1$\pm$0.9 & \textbf{80.9$\pm$0.2} & 79.6$\pm$0.5 & 80.2$\pm$0.3 & 79.7$\pm$0.7 & 80.8$\pm$0.3 \\
+Adaptive & 80.7$\pm$0.2 & 63.1$\pm$1.3 & 78.6$\pm$0.3 & 77.8$\pm$0.2 & \textbf{80.8$\pm$0.3} & 80.0$\pm$0.3 & 79.8$\pm$0.6 & 80.4$\pm$0.4 & 80.6$\pm$0.4 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{CIFAR-10: test accuracy (\%, rounds 260--300 average, mean$\pm$std over seeds) per attack ($\gamma=0.3$).}
+\label{tab:full_cifar10}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+Attack & FedAvg & Krum & TrMean & Median & FLTrust & FLAME & FLDetector & FreqFed & \textbf{AEGIS-FL} \\
+\midrule
+No attack & 63.2$\pm$0.5 & 40.1$\pm$3.1 & 59.0$\pm$0.8 & 58.0$\pm$0.5 & 60.6$\pm$0.5 & 61.0$\pm$0.6 & 63.1$\pm$0.7 & 61.9$\pm$0.6 & \textbf{63.2$\pm$0.6} \\
+Label flip & 51.6$\pm$2.6 & 39.2$\pm$2.8 & 51.9$\pm$0.9 & 51.3$\pm$1.2 & \textbf{56.9$\pm$0.7} & 45.8$\pm$5.1 & 49.9$\pm$3.7 & 46.4$\pm$4.8 & 55.4$\pm$1.7 \\
+Sign flip & 9.8$\pm$0.4 & 40.0$\pm$2.0 & 48.0$\pm$0.6 & 47.5$\pm$0.7 & 57.0$\pm$0.7 & 51.8$\pm$1.9 & 18.4$\pm$18.7 & 41.7$\pm$3.2 & \textbf{62.2$\pm$0.7} \\
+Gaussian & 9.9$\pm$0.1 & 40.6$\pm$1.3 & 58.9$\pm$1.1 & 57.4$\pm$1.2 & 59.4$\pm$1.0 & 60.8$\pm$0.6 & 9.9$\pm$0.3 & 49.3$\pm$22.0 & \textbf{62.4$\pm$0.8} \\
+LIE & 34.1$\pm$1.6 & 10.0$\pm$0.0 & 20.0$\pm$1.4 & 16.3$\pm$4.0 & 46.0$\pm$2.7 & 42.1$\pm$1.7 & 32.8$\pm$2.1 & 44.1$\pm$1.8 & \textbf{62.4$\pm$0.6} \\
+Min-Max & 22.2$\pm$1.4 & 17.8$\pm$1.5 & 12.7$\pm$3.5 & 15.2$\pm$4.5 & 47.0$\pm$2.9 & 41.7$\pm$1.7 & 21.1$\pm$0.6 & 41.8$\pm$2.0 & \textbf{61.8$\pm$0.5} \\
+Min-Sum & 22.4$\pm$1.7 & 17.4$\pm$0.8 & 11.4$\pm$3.0 & 15.9$\pm$4.3 & 47.4$\pm$2.4 & 40.4$\pm$1.1 & 23.1$\pm$1.4 & 41.5$\pm$0.7 & \textbf{61.9$\pm$0.7} \\
+DBA & 62.1$\pm$0.7 & 36.9$\pm$0.9 & 57.2$\pm$0.3 & 55.8$\pm$0.3 & 59.7$\pm$0.7 & 58.6$\pm$0.6 & 62.1$\pm$0.7 & 59.8$\pm$0.8 & \textbf{62.5$\pm$0.8} \\
+Neurotoxin & 61.5$\pm$0.7 & 37.0$\pm$1.3 & 53.5$\pm$0.6 & 52.3$\pm$0.5 & 59.8$\pm$0.9 & 57.8$\pm$0.4 & 61.3$\pm$0.4 & 58.9$\pm$0.9 & \textbf{62.4$\pm$0.9} \\
+Adaptive & 61.9$\pm$0.8 & 40.3$\pm$2.7 & 59.3$\pm$1.1 & 58.9$\pm$0.8 & 59.8$\pm$0.8 & 60.8$\pm$0.9 & 61.3$\pm$0.7 & 61.4$\pm$0.8 & \textbf{62.1$\pm$0.7} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

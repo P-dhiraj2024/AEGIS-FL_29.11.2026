@@ -1,0 +1,1203 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{iftex}
+\ifXeTeX\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]\fi   % Times clone for XeTeX builds; pdflatex uses Times
+\usepackage{cite}
+\usepackage{balance}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{verbatim}
+\usepackage{adjustbox}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.symbols}
+
+\newif\ifshowplan \showplanfalse   % <-- \showplantrue shows the internal planning appendix
+\newcommand{\todo}[1]{\ifshowplan\textcolor{red}{[TODO: #1]}\fi}
+\newcommand{\placeholderfig}[2]{%
+  \fbox{\parbox[c][#2][c]{0.95\linewidth}{\centering\small\textit{Figure placeholder:}\\ #1}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{assumption}{Assumption}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\graphicspath{{figures/}}
+
+
+\begin{document}
+\title{\huge AEGIS-FL: Conformally Calibrated Multi-Test Update Filtering for Byzantine-Robust Federated Learning in UAV-Assisted Edge Networks}
+% \author{Dhiraj~Pandey,~\IEEEmembership{Student Member,~IEEE},
+%         and~Om~Jee~Pandey,~\IEEEmembership{Senior Member,~IEEE}
+\author{Dhiraj Pandey, Mahendra K. Shukla, \textit{Senior Member, IEEE}, and Om~Jee~Pandey, \textit{Senior Member, IEEE}}
+% \thanks{D. Pandey and O. J. Pandey are with the Department of Electronics Engineering,
+% Indian Institute of Technology (BHU) Varanasi, Varanasi, UP-221005, India
+% (e-mail: dhirajpandey.rs.ece24@itbhu.ac.in; omjee.ece@iitbhu.ac.in).}}%Prasenjit Chanak, \textit{Senior Member, IEEE,}
+\maketitle
+% \pagestyle{plain}
+% \thispagestyle{plain}
+
+\begin{abstract}
+Federated Learning (FL) over Unmanned Aerial Vehicle (UAV)-assisted edge networks is exposed to poisoning and backdoor attacks from compromised
+ground devices, while heterogeneous Internet of Things (IoT) nodes and smartphones with Non-Independent and Non-Identically Distributed (non-IID) data make honest clients look unusual.
+Existing defenses rely on hand-set thresholds, miss colluding attacks that hide inside the benign spread, and do not
+bound how often honest clients are rejected. We propose AEGIS-FL, a two-tier defense in which UAV edge servers
+fingerprint updates with layer-wise random-projection sketches and per-layer log-norms and apply four complementary
+tests: a Variational Autoencoder Score (VAS) with a generative adversarial red team, a norm-excess score per local-step
+budget, misalignment with a trusted reference direction, and a collusion score. Each test is calibrated online on clean
+reference updates, and the tests are combined by Bonferroni-corrected conformal p-values, which bounds the benign
+rejection rate by a target $\alpha$ under exchangeability. Accepted updates are clipped, masked and securely aggregated
+at the cloud with optional R\'enyi-DP noise, and a decaying reputation keeps flagged clients off the schedule. In a
+500-client, 10-UAV simulation with heterogeneous devices, six datasets, nine attacks, 30\% attackers and 300 rounds,
+AEGIS-FL keeps 78.4\% mean accuracy under attack (78.9\% without), reaches 78.6\% under
+Min-Max where the best baseline reaches 73.2\%, lowers Neurotoxin backdoor success to
+46.9\% (FedAvg: 92.8\%), and is significantly more accurate than the baseline in
+79 of 80 attack-baseline pairs. Rejecting poisoned updates at the UAV also saves
+UAV-to-cloud backhaul up to 11\% under Min-Max. Distributed backdoors remain unsolved by every evaluated defense at 30\% attackers, and the
+measured benign rejection can exceed $\alpha$ by up to about a factor of two for $\alpha\ge0.05$.% both limitations are reported honestly rather than hidden.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Federated learning, Byzantine robustness, poisoning and backdoor attacks, conformal
+p-values, variational autoencoder, generative adversarial networks, secure aggregation,
+differential privacy, UAV networks, edge computing. 
+%intrusion detection.
+\end{IEEEkeywords}
+
+\vspace{0.5em}
+
+\let\thefootnote\relax\footnotetext{
+D. Pandey and O. J. Pandey are with the Department of Electronics  Engineering, Indian Institute of Technology (BHU) Varanasi,
+Varanasi, UP-221005, India (e-mail: \{ dhirajpandey.rs.ece24, omjee.ece\}@iitbhu.ac.in).
+
+M. K. Shukla is with the Department of Information Technology at ABV-IIITM Gwalior, 474015, India (e-mail: mahendra@iiitm.ac.in).
+
+%P. Chanak is with the Department of Computer Science and Engineering, Indian Institute of Technology (BHU) Varanasi, Varanasi, UP-221005, India. (e-mail: prasenjit.cse@iitbhu.ac.in).
+
+https://github.com/P-dhiraj2024/AEGIS-FL.git
+}
+\vspace{-1em}
+
+\section{Introduction}
+\IEEEPARstart{U}{AV}-assisted edge networks increasingly host Federated Learning (FL)
+\cite{mcmahan2017fedavg, yeduri2024energy} services such as distributed intrusion detection for IoT fields and drone swarms
+\cite{mothukuri2022fediot,zeng2025uavids, he2025distributed}, with UAVs acting as flying edge servers that collect model updates from
+heterogeneous ground devices low-power IoT sensor nodes next to mobile smartphones over air-to-ground links and
+relay them to a cloud \cite{pandey2026hfsl, fu2025energy, yeduri2024energy} while raw sensor data never leaves the devices. Because the clients are
+numerous, physically exposed and loosely managed, a fraction of them must be assumed compromised and sending poisoned
+or backdoored updates \cite{fang2020local,bagdasaryan2020backdoor}, and Byzantine-robust aggregation
+\cite{blanchard2017krum,yin2018byzantine} together with trust or clustering-based filters
+\cite{cao2021fltrust,nguyen2022flame,zhang2022fldetector,fereidooni2024freqfed} are the standard answer. These
+defenses, however, leave five gaps for UAV-assisted FL. (i) Optimized attacks hide inside the benign spread:
+LIE \cite{baruch2019lie} and Min-Max/Min-Sum \cite{shejwalkar2021manipulating} place identical colluding updates
+exactly inside the benign cloud, which strongly non-IID data widens \cite{karimireddy2022bucketing}. (ii)
+Honest outliers are punished: an IoT node with five local steps, a smartphone with ten, or a client with a
+rare label mix all look unusual, so rules that discard outliers bias the model and waste the energy those clients
+spent. (iii) No guarantee on benign rejection: thresholds and cluster sizes are hand-tuned per dataset and no
+method bounds how often an honest client is discarded. (iv) Robustness conflicts with privacy: inspecting
+individual updates clashes with secure aggregation and user-level Differential Privacy (DP)
+\cite{bonawitz2017secagg,mcmahan2018dpfedavg}, which expose only sums. (v) Edge cost is ignored: poisoned
+updates still consume UAV airtime, hovering energy and backhaul, which matter more in a UAV deployment than the
+server-side cost of the defense.
+
+A single anomaly score cannot close these gaps in our pilot runs. A Variational Autoencoder (VAE) on update sketches was almost blind in late
+rounds because honest non-IID updates are nearly orthogonal to each other, per-layer normalization removes the norm
+of a scaled attack, and the colluding Min-Max updates obtained VAE scores lower than honest ones. Different
+attacks instead leave different traces an excess norm, a turned direction, a suspicious mutual similarity, and an unusual
+reconstruction that can each be measured cheaply at the UAV before the update is masked, and conformal prediction
+\cite{vovk2005alrw,angelopoulos2023gentle} turns every such score into a test whose false-rejection rate is bounded by
+a target $\alpha$ from clean reference updates alone. Placing that filter at the UAV edge also saves backhaul and
+airtime, because rejected updates never travel further. We realize this idea in AEGIS-FL (Fig.~\ref{fig:system}):
+UAVs fingerprint received updates with layer-wise random-projection sketches, score them by four complementary tests,
+and accept only updates that pass the Bonferroni-combined conformal decision; the cloud securely aggregates the
+accepted, masked updates with optional R\'enyi-DP noise, and a decaying reputation keeps repeatedly flagged clients
+off the schedule. In a 500-client, 10-UAV deployment over six datasets, nine attacks, and 300 rounds, AEGIS-FL holds
+78.4\% mean accuracy under attack (78.9\% without), is significantly more accurate than every baseline in
+79 of 80 (attack, baseline) pairs, and cuts Neurotoxin backdoor success from 92.8\% (FedAvg) to
+46.9\%. The main contributions of this paper are:
+\begin{itemize}
+\item \textbf{Edge fingerprinting of model updates:} Layer-wise random-projection sketches of every update,
+  augmented with per-layer log-norms, are scored at the UAV by a VAE (reconstruction plus latent Mahalanobis distance)
+  hardened by a generative adversarial red team trained to evade it.
+\item \textbf{Four complementary calibrated tests:} Nonconformity scores-VAE, norm excess per local-step budget,
+  misalignment with a trusted reference direction, and collusion-are each calibrated online on clean reference
+  updates and combined by Bonferroni-corrected conformal p-values with adaptive $\alpha$, which bounds the benign
+  rejection rate under exchangeability.
+\item \textbf{Two-tier, privacy-compatible placement:} Detection runs before masking at the UAV edge; the cloud performs
+  pairwise-mask secure aggregation with optional R\'enyi-DP noise, and a decaying reputation keeps flagged clients off
+  the schedule and their uploads off the backhaul. The convergence error is bounded by the attackers' share
+  \emph{after} filtering.
+\item \textbf{Reproducible three-tier simulator and extensive evaluation:} Six datasets, nine attacks plus a
+  defense-aware adaptive attacker, eight baselines, 300 rounds, with malicious-ratio, calibration, ablation, privacy
+  and overhead studies; paired significance tests show AEGIS-FL is significantly more accurate than every baseline
+  under every attack except the weakest (adaptive) one against FedAvg.
+\end{itemize}
+The rest of the paper is organized as follows: Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:system} presents the system, threat model, and problem formulation; Section~\ref{sec:method} proposes AEGIS-FL; Section~\ref{sec:theory} presents its theoretical
+analysis; Section~\ref{sec:eval} the performance evaluation and Section~\ref{sec:concl} concludes the paper and outlines future research directions.
+% The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related work, Section~\ref{sec:system} the system and threat model, Section~\ref{sec:method} AEGIS-FL, Section~\ref{sec:theory} its analysis and Section~\ref{sec:eval} the evaluation;
+% Section~\ref{sec:concl} concludes.
+
+\section{Related Work}\label{sec:related}
+\subsection{Byzantine-Robust Aggregation}
+Krum \cite{blanchard2017krum}, Bulyan \cite{guerraoui2018bulyan}, and the coordinate-wise median and trimmed mean
+\cite{yin2018byzantine} bound the influence of outliers under the assumption that benign updates are close to each
+other, which non-IID data violates \cite{karimireddy2022bucketing}. FLTrust \cite{cao2021fltrust} scores each update
+by its cosine similarity with a server update computed on a small root set and rescales it to the server norm.
+FLAME \cite{nguyen2022flame} clusters updates with HDBSCAN on cosine distance, clips them to the median norm and adds
+noise. FLDetector \cite{zhang2022fldetector} predicts each client's update with an L-BFGS Hessian estimate and removes
+clients whose updates are inconsistent over time. FreqFed \cite{fereidooni2024freqfed} clusters the low-frequency DCT
+components of the updates. All of them set their decision rule by hand a cluster size, a similarity cut-off, a gap
+statistic, and none bounds the rate at which honest clients are discarded; Table~\ref{tab:related} contrasts them
+with AEGIS-FL.
+
+\subsection{Poisoning and Backdoor Attacks}
+Untargeted model poisoning ranges from sign flipping and Gaussian noise to optimized attacks: LIE
+\cite{baruch2019lie} shifts the benign mean by a few standard deviations, and Min-Max/Min-Sum
+\cite{shejwalkar2021manipulating} search the largest perturbation whose distance to the benign updates stays within
+the benign spread; the colluding attackers send identical updates. Local model poisoning can also be tailored to a
+known aggregation rule \cite{fang2020local}. Backdoor attacks implant a trigger-to-target mapping
+\cite{bagdasaryan2020backdoor}; DBA \cite{xie2020dba} distributes parts of the trigger over several attackers and
+Neurotoxin \cite{zhang2022neurotoxin} confines the malicious update to rarely-updated coordinates for durability.
+Norm clipping with weak noise limits simple backdoors \cite{sun2019backdoor}. Very recent work such as
+OptiGradTrust \cite{optigradtrust2025} combines multiple gradient-trust signals but still relies on hand-set
+thresholds and cloud-side inspection.
+
+\subsection{Generative and Autoencoder-Based Anomaly Detection in FL}
+Li et al.\ \cite{li2020spectral} train a VAE on low-dimensional surrogates of benign updates and flag updates with
+high reconstruction error, with a threshold set from the round's mean score. VAEs \cite{kingma2014vae} and GANs
+\cite{goodfellow2014gan} are standard tools for anomaly detection, but a reconstruction score alone can miss inputs
+near the center of the benign distribution, which is exactly where optimized attacks place their updates
+(Sec.~\ref{sec:eval}). Conformal prediction \cite{vovk2005alrw,angelopoulos2023gentle} turns any score into a test
+with a finite-sample error guarantee under exchangeability, and adaptive conformal inference \cite{gibbs2021aci}
+tracks distribution shift online; to our knowledge it has not been used to calibrate update filtering in FL.
+
+\subsection{Federated Intrusion Detection and UAV-Assisted FL}
+FL-based intrusion detection for IoT \cite{mothukuri2022fediot} trains detectors on CICIoT2023-
+\cite{neto2023ciciot} and Edge-IIoTset-like \cite{ferrag2022edgeiiot} traffic without centralizing it, and UAV-specific
+benchmarks such as UAVIDS-2025 \cite{zeng2025uavids} are emerging. UAV-assisted hierarchical FL \cite{pandey2026hfsl}
+places aggregation at UAV edge servers, which are also the natural place to filter updates before they consume
+backhaul. Privacy in FL is provided by secure aggregation \cite{bonawitz2017secagg} and user-level Differential
+Privacy (DP) \cite{mcmahan2018dpfedavg,abadi2016dpsgd} accounted with R\'enyi DP \cite{mironov2017rdp,mironov2019sgm}; inspecting
+individual updates for robustness conflicts with both unless the inspection happens before masking, as in AEGIS-FL.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{\footnotesize Comparison with representative defenses: data the server needs, how the decision rule is set, whether the
+benign rejection rate is bounded, compatibility with secure aggregation, and where filtering happens.}
+\label{tab:related}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l c c c c c}
+\toprule
+\textbf{Defense} & Root data & Decision rule & Benign-rej.\ bound & Secure agg. & Edge filter \\
+\midrule
+FLTrust \cite{cao2021fltrust} & yes & ReLU(cosine) & no & no & no \\
+FLAME \cite{nguyen2022flame} & no & HDBSCAN & no & no & no \\
+FLDetector \cite{zhang2022fldetector} & no & gap statistic & no & no & no \\
+FreqFed \cite{fereidooni2024freqfed} & no & HDBSCAN & no & no & no \\
+\textbf{AEGIS-FL} & yes & conformal ($J{=}4$) & approx.\ ($\alpha$) & yes & yes \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{System and Threat Model}\label{sec:system}
+\begin{figure}[!t]
+    \centering
+\includegraphics[width=0.45\textwidth,height=0.4\textwidth]{tables/figures/Untitled Diagram.drawio (8).pdf}
+\caption{\footnotesize Three-tier system model of UAV-assisted FL. Ground IoT layer (bottom): clusters of
+heterogeneous IoT sensor nodes and smartphones. Edge layer
+(middle): a swarm of $U$ meshed UAVs hovering over the clients that each run the AEGIS-FL filter on received model
+updates. Cloud layer (top): securely aggregates the accepted, masked updates, adds R\'enyi-DP noise,
+computes the trusted reference $\mathbf{g}^t_c$ from its clean root set, and retrains the detector.}
+\label{fig:system}
+    \vspace{-1.0em}
+\end{figure}
+% \begin{figure}[!t]
+% \centering
+% \resizebox{\columnwidth}{!}{%
+% \begin{tikzpicture}[
+%   font=\scriptsize, >={Stealth[length=2mm]},
+%   box/.style={draw=black!70, rounded corners=2pt, line width=0.6pt, align=center, inner sep=3pt},
+%   lnk/.style={line width=0.8pt},
+%   pics/uav/.style={code={
+%       \fill[#1!30, draw=#1!70!black, line width=0.7pt] (-0.30,-0.10) rectangle (0.30,0.10);
+%       \foreach \sx in {-1,1}{
+%         \draw[#1!70!black, line width=0.9pt] (0.17*\sx,0.10) -- (0.40*\sx,0.24);
+%         \draw[#1!70!black, fill=white, line width=0.7pt] (0.40*\sx,0.26) ellipse (0.20 and 0.06);}}},
+%   pics/iot/.style={code={
+%       \fill[#1, draw=black!70, line width=0.4pt] (-0.10,-0.10) rectangle (0.10,0.10);
+%       \draw[black!70, line width=0.5pt] (0,0.10) -- (0,0.24); \fill[black!70] (0,0.25) circle (0.035);}},
+%   pics/phone/.style={code={
+%       \fill[#1, draw=black!70, line width=0.4pt, rounded corners=0.6pt] (-0.09,-0.14) rectangle (0.09,0.14);
+%       \fill[white] (-0.06,-0.08) rectangle (0.06,0.10);}},
+% ]
+% % =========== Cloud layer (top) ===========
+% \foreach \x/\y/\r in {2.9/8.1/0.38, 3.55/8.45/0.52, 4.45/8.60/0.62, 5.35/8.45/0.52, 6.05/8.15/0.40}
+%   {\draw[blue!60!black, line width=0.8pt, fill=blue!12] (\x,\y) circle (\r);}
+% \draw[blue!60!black, line width=0.8pt, fill=blue!12, rounded corners=6pt] (2.5,7.7) rectangle (6.5,8.25);
+% \node[align=center, inner sep=0pt, font=\small] at (4.5,8.30)
+%   {\textbf{Cloud layer}\\[-1pt]{\tiny secure sum $+$ RDP noise; broadcasts $\mathbf{w}^t$ and reference $\mathbf{g}^t_c$}};
+% \coordinate (cloudL) at (3.35,7.7);
+% \coordinate (cloudR) at (5.65,7.7);
+
+% % =========== Edge layer (middle): UAV swarm ===========
+% \draw[dashed, gray!65!black, line width=0.6pt, rounded corners=4pt]
+%   (-0.2,4.55) rectangle (9.2,6.70);
+% \node[font=\scriptsize\bfseries, anchor=west, fill=white, inner sep=1pt] at (-0.15,6.70) {Edge layer (UAV swarm)};
+% \coordinate (U1) at (1.1,5.50); \coordinate (U2) at (3.15,5.25);
+% \coordinate (U3) at (5.65,5.25); \coordinate (U4) at (7.85,5.55);
+% \coordinate (U5) at (2.2,6.25); \coordinate (U6) at (6.70,6.25);
+% \foreach \a/\b in {U1/U5, U1/U2, U2/U5, U2/U3, U3/U6, U3/U4, U4/U6, U5/U6, U5/U3, U2/U6}
+%   {\draw[black!55, dashed, line width=0.45pt] (\a) -- (\b);}
+% \node[fill=white, inner sep=1pt, font=\tiny] at (4.45,5.85) {UAV mesh link};
+% \foreach \u/\n/\lp in {U1/UAV$_1$/left, U2/UAV$_2$/below, U3/UAV$_3$/below, U4/UAV$_U$/right, U5/UAV$_5$/above, U6/UAV$_6$/above}
+%   {\pic at (\u) {uav=blue}; \node[\lp=6pt, inner sep=1pt, font=\tiny] at (\u) {\n};}
+
+% % ---- backhaul links (edge <-> cloud)
+% \draw[line width=1.8pt, teal!50, <->] (cloudL) -- ($(U5)+(0.15,0.30)$);
+% \draw[line width=1.8pt, teal!50, <->] (cloudR) -- ($(U6)+(-0.15,0.30)$);
+% \node[teal!40!black, align=left, anchor=west, inner sep=1pt, font=\tiny] at (6.60,7.40)
+%   {\textbf{Backhaul link}\\ accepted masked $\Delta\mathbf{w}\uparrow$\\ global $\mathbf{w}^t,\mathbf{g}^t_c\downarrow$};
+% \node[teal!40!black, align=left, anchor=east, inner sep=1pt, font=\tiny] at (2.40,7.40)
+%   {\textbf{Backhaul}\\ to cloud $\uparrow\downarrow$};
+
+% % =========== IoT layer (bottom) ===========
+% \draw[black!70, line width=0.6pt, rounded corners=4pt]
+%   (-0.2,0.05) rectangle (9.2,3.90);
+% \node[font=\scriptsize\bfseries, anchor=west, fill=white, inner sep=1pt] at (-0.15,3.90) {IoT layer (ground devices)};
+
+% % clusters
+% \draw[teal!60!black, line width=0.6pt] (1.45,2.30) ellipse (1.25 and 0.80); \node[font=\tiny] at (1.45,3.00) {Cluster 1};
+% \draw[gray!60!black, line width=0.6pt] (3.95,3.10) ellipse (1.10 and 0.55); \node[font=\tiny] at (3.95,3.45) {Cluster 2};
+% \draw[green!50!black, line width=0.6pt] (4.20,1.05) ellipse (1.30 and 0.55); \node[font=\tiny] at (4.20,1.45) {Cluster 3};
+% \draw[orange!80!black, line width=0.6pt] (6.95,2.30) ellipse (1.35 and 0.80); \node[font=\tiny] at (6.95,3.00) {Cluster $K$};
+% \node at (5.50,2.05) {$\cdots$};
+
+% % honest IoT nodes
+% \foreach \x/\y in {0.85/2.15, 1.35/1.85, 2.15/2.30, 1.95/2.50, 3.55/2.95, 4.35/3.20, 3.75/0.95, 4.65/1.15, 6.25/2.05, 6.65/1.85, 7.25/2.45, 7.65/2.20}
+%   {\pic at (\x,\y) {iot=green!45};}
+% % honest smartphones
+% \foreach \x/\y in {1.05/2.55, 1.85/1.95, 3.85/2.85, 4.20/1.05, 6.35/2.55, 7.05/2.00}
+%   {\pic at (\x,\y) {phone=cyan!45};}
+% % attackers (red)
+% \pic at (1.65,2.20) {iot=red!65};
+% \pic at (4.15,3.05) {phone=red!65};
+% \pic at (3.35,1.15) {iot=red!65};
+% \pic at (6.90,2.50) {phone=red!65};
+
+% % A2G uplinks (cluster -> UAV)
+% \draw[line width=1.6pt, blue!65, opacity=0.8] (1.45,3.10) -- (U1);
+% \draw[line width=1.6pt, blue!65, opacity=0.8] (3.95,3.65) -- (U2);
+% \draw[line width=1.6pt, blue!65, opacity=0.8] (4.20,1.60) -- (U3);
+% \draw[line width=1.6pt, blue!65, opacity=0.8] (6.95,3.10) -- (U4);
+% \node[fill=white, inner sep=1pt, align=center, font=\tiny] at (5.00,4.25) {A2G uplink \eqref{eq:plos}--\eqref{eq:rate}};
+
+% % ---- legend
+% \node[draw=black!60, line width=0.4pt, fill=white, inner sep=2.5pt, anchor=south west, font=\tiny] (leg) at (-0.15,-0.55)
+%   {\begin{tikzpicture}[baseline]
+%      \pic at (0,0) {iot=green!45}; \node[anchor=west, font=\tiny] at (0.15,0) {IoT node ($\tau{=}5$)};
+%      \pic at (2.10,0) {phone=cyan!45}; \node[anchor=west, font=\tiny] at (2.25,0) {smartphone ($\tau{=}10$)};
+%      \pic at (4.70,0) {iot=red!65}; \pic at (4.95,0) {phone=red!65}; \node[anchor=west, font=\tiny] at (5.10,0) {attacker};
+%      \draw[line width=1.5pt, blue!65] (6.20,0) -- (6.55,0); \node[anchor=west, font=\tiny] at (6.60,0) {A2G uplink};
+%    \end{tikzpicture}};
+% \end{tikzpicture}}
+% \caption{\footnotesize Three-tier system model of UAV-assisted federated learning. Ground \textbf{IoT layer} (bottom): clusters of
+% heterogeneous IoT sensor nodes and smartphones, a fraction $\gamma$ of which is compromised (red). \textbf{Edge layer}
+% (middle): a swarm of $U$ meshed UAVs hovering over the clients that each run the AEGIS-FL filter on received model
+% updates. \textbf{Cloud layer} (top): securely aggregates the accepted, masked updates, adds R\'enyi-DP noise,
+% computes the trusted reference $\mathbf{g}^t_c$ from its clean root set and retrains the detector.}
+% \label{fig:system}
+% \end{figure}
+\subsection{Network and Learning Model}
+Fig.~\ref{fig:system} shows the three-tier deployment. $N$ ground clients, grouped in clusters around hotspots
+(IoT layer), are served by a swarm of $U$ UAV edge servers (edge layer) that hover at weighted $K$-means positions of
+the clients; the UAVs are interconnected by a mesh used for coordination, and each UAV forwards its accepted model
+updates over its own backhaul to the cloud (cloud layer). The clients jointly minimise
+$F(\mathbf{w})=\frac1N\sum_iF_i(\mathbf{w})$, where $F_i$ is the empirical loss on client $i$'s non-IID local data.
+In round $t$ the cloud broadcasts $\mathbf{w}^t$ and schedules $K$ available clients; client $i$ runs $\tau_i$
+mini-batch SGD steps (batch $B$, step $\eta_\ell$) from $\mathbf{w}^t$ and sends the update
+$\Delta\mathbf{w}^t_i\in\mathbb{R}^d$ to its UAV; the cloud applies $\mathbf{w}^{t+1}=\mathbf{w}^t+\eta_g\,\mathrm{Agg}(\{\Delta\mathbf{w}^t_i\})$.
+
+\subsection{Device Heterogeneity}
+Two device classes coexist. Low-power IoT sensor nodes are static, have CPU frequency $f_i\in[0.5,1]$\,GHz,
+transmit power $p_i=0.1$\,W, run $\tau_i=5$ local steps and are available with probability $0.90$ per round.
+Smartphones have $f_i\in[1.5,2.5]$\,GHz, $p_i=0.2$\,W, run $\tau_i=10$ steps, are available with probability
+$0.85$, follow a random walk at $0.5$--$2$\,m/s and re-associate with the nearest UAV every round. Different step
+budgets give honest updates different norms and directions, and together with the label skew this is what makes
+honest clients look unusual to a detector.
+
+\subsection{Air-to-Ground Channel}
+Following the probabilistic line-of-sight (LoS) model \cite{alhourani2014optimal}, the LoS probability between
+UAV $u$ at altitude $h_u$ and ground device $i$ at horizontal distance $d_{iu}$ is
+\begin{equation}
+P^{\mathrm{LoS}}_{iu}=\frac{1}{1+a\exp\!\big(-b(\theta_{iu}-a)\big)},\ \
+\theta_{iu}=\frac{180}{\pi}\arctan\frac{h_u}{d_{iu}},
+\label{eq:plos}
+\end{equation}
+where $a,b$ depend on the environment. The mean path loss is
+\begin{multline}
+\overline{PL}_{iu}=20\log_{10}\!\Big(\frac{4\pi f_c\sqrt{h_u^2+d_{iu}^2}}{c}\Big)\\
++P^{\mathrm{LoS}}_{iu}\eta_{\mathrm{LoS}}+(1-P^{\mathrm{LoS}}_{iu})\eta_{\mathrm{NLoS}},
+\label{eq:pl}
+\end{multline}
+and the achievable uplink rate with bandwidth share $B_{iu}$ and power $p_i$ is
+\begin{equation}
+r_{iu}=B_{iu}\log_2\!\Big(1+\frac{p_i\,10^{-\overline{PL}_{iu}/10}}{N_0B_{iu}}\Big).
+\label{eq:rate}
+\end{equation}
+
+\subsection{Latency and Energy Model}
+Client $i$ needs $c_i$ CPU cycles per training sample (three times the multiply-accumulate count of a forward
+pass, at four MACs per cycle), so local training takes $T^{\mathrm{cmp}}_i=c_i\tau_iB/f_i$ and costs
+$E^{\mathrm{cmp}}_i=\kappa c_i\tau_iBf_i^2$; uploading the $S=32d$-bit update takes $T^{\mathrm{com}}_i=S/r_{iu}$ and costs
+$E^{\mathrm{com}}_i=p_iS/r_{iu}$, with the UAV bandwidth split equally among its scheduled clients. Updates with
+$T^{\mathrm{cmp}}_i+T^{\mathrm{com}}_i$ above the round deadline $T^{\max}$ are dropped. A rotary-wing UAV flying at speed $V$ consumes
+\begin{multline}
+P(V)=P_0\Big(1+\frac{3V^2}{U_{\mathrm{tip}}^2}\Big)\\
++P_1\Big(\sqrt{1+\tfrac{V^4}{4v_0^4}}-\tfrac{V^2}{2v_0^2}\Big)^{1/2}+\tfrac12 d_0\rho sAV^3,
+\label{eq:prop}
+\end{multline}
+with hovering power $P(0)=P_0+P_1$ \cite{zeng2019rotary}. The UAVs hover, so UAV $u$ spends
+$E_u=P(0)\big(T^{\mathrm{rnd}}_u+T^{\mathrm{bh}}_u\big)+p^{\mathrm{bh}}T^{\mathrm{bh}}_u$ per round, where $T^{\mathrm{rnd}}_u$ is the latest
+on-time upload of its clients and $T^{\mathrm{bh}}_u=S\,n^{\mathrm{fwd}}_u/r^{\mathrm{bh}}$ is the time to forward its $n^{\mathrm{fwd}}_u$
+updates to the cloud. A filter that drops poisoned updates at the UAV therefore also shortens the backhaul.
+
+\subsection{Threat Model}\label{sec:threat}
+A fraction $\gamma\in[0.1,0.5]$ of the clients, of both device classes, is malicious. Attackers may collude,
+observe the benign updates of the round the full-knowledge setting of \cite{baruch2019lie,shejwalkar2021manipulating},
+and know the aggregation rule and the detector architecture, but not the UAVs' projection seed, the detector weights
+or the root set. Their goal is untargeted degradation or a targeted backdoor.
+\emph{Assumptions.} (i) UAVs and the cloud follow the protocol (honest-but-curious) and do not collude: UAVs see
+individual updates of the clients they serve, the cloud sees only masked sums. (ii) The server owns a small clean root
+set (500 samples here), as in FLTrust \cite{cao2021fltrust}; it need not follow the clients' label distributions.
+(iii) Attackers control their own updates and data but not the A2G channel, the UAVs or the schedule.
+
+\subsection{Problem Formulation}\label{sec:problem}
+The main notation is summarised in Table~\ref{tab:notation}.
+Let $x^t_i\in\{0,1\}$ indicate that client $i$ is scheduled in round $t$, $a^t_i\in\{0,1\}$ that its update is accepted
+by its UAV, $\mathcal{M}$ the (unknown) set of malicious clients and $\mathcal{R}^t$ the set of updates received before
+the deadline. The operator wants the model that is best for the benign clients, subject to service, energy and privacy
+constraints:
+\begin{align}
+\mathcal{P}_1:\ \min_{\{x^t_i,a^t_i\}}\ &\ \mathbb{E}\big[F_{\mathcal{H}}(\mathbf{w}^T)\big] \label{eq:p1}\\
+\text{s.t.}\ \ &\mathbf{w}^{t+1}=\mathbf{w}^t+\eta_g\frac{\sum_{i\in\mathcal{R}^t}a^t_i\,\mathrm{clip}_{C}(\Delta\mathbf{w}^t_i)}{\sum_{i\in\mathcal{R}^t}a^t_i}, \tag{C1}\\
+&\Pr\{a^t_i=0\mid i\in\mathcal{H}\cap\mathcal{R}^t\}\le\alpha,\quad\forall t, \tag{C2}\\
+&\textstyle\sum_i x^t_i=K,\ \ x^t_i\le\mathbb{I}\{i\ \text{available}\},\quad\forall t, \tag{C3}\\
+&T^{\mathrm{cmp}}_i+T^{\mathrm{com}}_i\le T^{\max},\quad\forall i\in\mathcal{R}^t, \tag{C4}\\
+&\textstyle\sum_{t\le T}E^t_u\le E^{\max}_u,\quad\forall u, \tag{C5}\\
+&\{\mathbf{w}^t\}_{t\le T}\ \text{is}\ (\varepsilon,\delta)\text{ user-level DP}, \tag{C6}
+\end{align}
+where $F_{\mathcal{H}}=\frac{1}{|\mathcal{H}|}\sum_{i\in\mathcal{H}}F_i$ is the objective of the honest clients
+$\mathcal{H}=[N]\setminus\mathcal{M}$, (C1) is the cloud update, (C2) caps the benign rejection rate (fairness to honest outliers), (C3) is the
+scheduling budget, (C4) the round deadline, (C5) the UAV energy budget with $E^t_u$ from Section~\ref{sec:system}, and
+(C6) the privacy target. $\mathcal{P}_1$ cannot be solved directly: $\mathcal{M}$ is unknown, $a^t_i$ must be decided
+online from a single update, $F$ is non-convex, and the decisions of different rounds are coupled through
+$\mathbf{w}^t$ and the reputations.
+
+\emph{Decomposition.} Proposition~\ref{prop:conv} bounds the stationarity gap of the benign objective by a term that
+grows with $\frac1T\sum_t\mathbb{E}[(\gamma^{\mathrm{eff}}_t)^2]$, the squared share of attackers among the accepted
+updates. AEGIS-FL therefore replaces $\mathcal{P}_1$ by two per-round surrogates. The acceptance problem
+\begin{equation}
+\mathcal{P}_2:\ \max_{a^t}\ \Pr\{a^t_i=0\mid i\in\mathcal{M}\}\quad\text{s.t. (C2)}
+\label{eq:p2}
+\end{equation}
+is a hypothesis test with level $\alpha$ against an unknown, composite alternative (every attack in
+Section~\ref{sec:threat}). For a known alternative the Neyman-Pearson test would be optimal; for a composite one,
+AEGIS-FL uses $J$ scores that each have power against a family of attacks and a Bonferroni-combined conformal test
+that meets (C2) under exchangeability (Theorem~\ref{thm:conformal}) without knowing the alternative. The
+scheduling problem
+\begin{equation}
+\mathcal{P}_3:\ \min_{x^t}\ \textstyle\sum_i x^t_i\,\Pr\{i\in\mathcal{M}\mid\text{history}\}\quad\text{s.t. (C3)}
+\label{eq:p3}
+\end{equation}
+is solved approximately by the reputation \eqref{eq:rep}, a smoothed estimate of $\Pr\{i\notin\mathcal{M}\}$, which
+removes clients below $\rho_{\min}$ from the schedule. Both surrogates reduce $\gamma^{\mathrm{eff}}_t$ and hence the
+bound of Proposition~\ref{prop:conv}. Constraint (C4) is enforced by the deadline, (C5) is relaxed by not forwarding
+rejected updates, which shortens $T^{\mathrm{bh}}_u$, and (C6) is met by clipping and RDP-calibrated noise
+(Proposition~\ref{prop:dp}).
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Main notation.}\label{tab:notation}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{ll}
+\toprule
+Symbol & Meaning \\
+\midrule
+$N,U,K$ & clients, UAVs, clients scheduled per round \\
+$\tau_i,f_i,p_i$ & local steps, CPU frequency, transmit power of client $i$ \\
+$\Delta\mathbf{w}^t_i$, $d$ & update of client $i$ in round $t$, model dimension \\
+$\gamma$, $\gamma^{\mathrm{eff}}_t$ & malicious ratio, attackers' share of accepted updates \\
+$\mathbf{R}_l$, $k$, $L$ & JL projection of layer $l$, sketch size per layer, layers \\
+$\mathbf{s}^t_i$, $\mathbf{g}^t_c$, $\mathbf{c}^t$ & sketch, trusted reference update, its sketch \\
+$\mathcal{S}^{(m)}$, $J$ & nonconformity score $m$, number of tests ($J=4$) \\
+$\mathcal{B}^{(m)}$, $n$ & calibration buffer of reference scores, its size \\
+$\alpha,\alpha_t$ & target and adaptive benign rejection level \\
+$\rho_i$, $\beta$, $\rho_{\min}$ & reputation, decay, scheduling threshold \\
+$C^t$, $\sigma$ & clipping norm, DP noise multiplier \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Proposed AEGIS-FL}\label{sec:method}
+\subsection{Overview}
+Every UAV runs the filter summarised below. Each received update is compressed into a sketch,
+scored by four complementary tests, and accepted only if all four conformal tests pass; accepted updates are clipped
+and masked before they leave the UAV, rejected ones never consume backhaul, and every decision updates the
+client's reputation. The cloud owns the clean root set, from which it derives the trusted reference direction and the
+reference updates that calibrate the tests, and it retrains the detector against a generative red team every $K$
+rounds. Algorithm~\ref{alg:aegis} summarises one round.
+
+\subsection{Update Sketching at the UAV Edge}
+The UAVs share a secret seed, unknown to the clients, and draw a Johnson-Lindenstrauss projection \cite{achlioptas2003jl}
+$\mathbf{R}^t_l\in\mathbb{R}^{k\times d_l}$ with i.i.d.\ $\mathcal{N}(0,1/k)$ entries per layer $l$:
+\begin{equation}
+\mathbf{s}_i^t=\big[\mathbf{R}^t_1\Delta\mathbf{w}^t_{i,1}/\|\Delta\mathbf{w}^t_{i,1}\|;\dots;\mathbf{R}^t_L\Delta\mathbf{w}^t_{i,L}/\|\Delta\mathbf{w}^t_{i,L}\|\big]\in\mathbb{R}^{kL}.
+\label{eq:sketch}
+\end{equation}
+\begin{remark}
+$\mathbf{R}^t$ is kept fixed while a detector is in use (here, for the whole deployment). A projection
+re-drawn every round would defeat any learned detector: for a fresh Gaussian $\mathbf{R}$ the law of
+$\mathbf{R}\mathbf{v}/\|\mathbf{v}\|$ is $\mathcal{N}(\mathbf{0},\mathbf{I}/k)$ for every $\mathbf{v}$.
+\end{remark}
+\subsubsection{Trusted reference} The cloud holds a small clean root set (as in FLTrust). Each round it trains
+$\mathbf{w}^t$ on one half of it ($\tau=10$ steps) to obtain $\mathbf{g}_c^t$, and on $n_{\mathrm{ref}}$
+non-IID shards (Dirichlet $0.5$, local-step budgets drawn from the IoT/smartphone mix) of the other half to
+obtain reference updates. UAVs score centred sketches $\tilde{\mathbf{s}}_i^t=\mathbf{s}_i^t-\mathbf{c}^t$
+with $\mathbf{c}^t$ the sketch of $\mathbf{g}_c^t$, so that the benign distribution does not drift with the model.
+
+\subsubsection{Norm coordinates} The per-layer normalisation in \eqref{eq:sketch} removes update norms, and in late
+rounds benign non-IID updates are almost orthogonal to $\mathbf{g}_c^t$ (median layer cosine $\approx0.05$ on
+CICIoT2023 at $t=30$), so a sign-flipped or noise update cannot be told apart by direction alone. The detector
+input is therefore $\tilde{\mathbf{s}}_i^t$ augmented with the $L$ log-norm ratios
+$\log\|\Delta\mathbf{w}^t_{i,l}\|-\mathrm{med}_j\log\|\Delta\mathbf{w}^t_{\mathrm{ref},j,l}\|$ (dimension $kL+L$).
+The variant that uses \eqref{eq:sketch} alone is reported as an ablation.
+
+\subsection{Autoencoder-Guided Anomaly Scoring}
+% ============ merged from fig_vae.tex ============
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=1.8mm]}, node distance=3.5mm and 4mm,
+  box/.style={draw=black!70, rounded corners=2pt, line width=0.6pt, align=center, inner sep=2.5pt,
+              minimum height=0.9cm, text width=1.45cm},
+  lnk/.style={line width=0.75pt, ->},
+]
+\node[box, fill=gray!8] (x) {update feature $\mathbf{x}_i$\\ (sketch $-\,\mathbf{c}^t$, log-norms)};
+\node[box, fill=blue!8, right=of x] (enc) {encoder\\ $q_\phi(\mathbf{z}\mid\mathbf{x})$};
+\node[box, fill=violet!8, right=of enc] (z) {latent\\ $\boldsymbol\mu_z,\boldsymbol\sigma_z$};
+\node[box, fill=blue!8, right=of z] (dec) {decoder\\ $p_\vartheta(\mathbf{x}\mid\mathbf{z})$};
+\node[box, fill=orange!12, below=of dec] (rec) {reconstruction error $\|\mathbf{x}-\hat{\mathbf{x}}\|^2$};
+\node[box, fill=orange!12, below=of z] (maha) {latent distance (Mahalanobis)};
+\node[box, fill=orange!22, below=of enc] (S) {VAE score \eqref{eq:score}\\ $\div$ ref.\ median};
+\node[box, fill=violet!12, below=of x] (p) {conformal p-value $\to$ decision};
+\node[box, fill=green!8, above=of x] (buf) {benign buffer (references, trusted)};
+\node[box, fill=red!8, above=of dec, text width=2.9cm] (gan) {GAN red team $G_\xi$: harmful fakes the VAE must score high \eqref{eq:gan}};
+\draw[lnk] (x) -- (enc);
+\draw[lnk] (enc) -- (z);
+\draw[lnk] (z) -- (dec);
+\draw[lnk] (dec) -- (rec);
+\draw[lnk] (z) -- (maha);
+\draw[lnk] (rec) -- (maha);
+\draw[lnk] (maha) -- (S);
+\draw[lnk] (S) -- (p);
+\draw[lnk, green!40!black] (buf) -- node[left, inner sep=1pt] {train} (x);
+\draw[lnk, red!60!black, dashed] (gan.west) -| node[pos=0.25, above, inner sep=1pt] {every $K$ rounds} (enc.north);
+\end{tikzpicture}}
+\caption{Autoencoder-guided scoring. The VAE, trained on benign features, encodes an update; the reconstruction
+error of the decoder (applied to $\boldsymbol\mu_z$) and the Mahalanobis distance of $\boldsymbol\mu_z$ to the benign
+latent cloud form the score \eqref{eq:score}, which is normalised by the round's reference updates and converted into a
+conformal p-value. Every $K$ rounds a generator produces harmful sketches and the VAE is retrained to score them high.}
+\label{fig:vae}
+\end{figure}
+A VAE \cite{kingma2014vae} $(q_\phi,p_\vartheta)$ with two 128-unit hidden layers in the encoder and decoder and a
+16-dimensional latent space is trained on benign feature vectors (centred sketches with log-norms, scaled by the
+standard deviation of the training buffer) by maximizing
+\begin{equation}
+\mathcal{L}_{\mathrm{ELBO}}=\mathbb{E}_{q_\phi(\mathbf{z}|\mathbf{s})}[\log p_\vartheta(\mathbf{s}|\mathbf{z})]-\mathrm{KL}\big(q_\phi(\mathbf{z}|\mathbf{s})\,\|\,\mathcal{N}(\mathbf{0},\mathbf{I})\big).
+\label{eq:elbo}
+\end{equation}
+The anomaly score combines reconstruction (decoder applied to the posterior mean $\boldsymbol\mu_z$) and
+latent distance ($\bar{\boldsymbol\mu},\boldsymbol\Sigma$: mean and covariance of the latent means of the
+training buffer):
+\begin{equation}
+\mathcal{S}(\mathbf{s})=\|\mathbf{s}-\hat{\mathbf{s}}\|_2^2+\omega\,(\boldsymbol\mu_z-\bar{\boldsymbol\mu})^\top\boldsymbol\Sigma^{-1}(\boldsymbol\mu_z-\bar{\boldsymbol\mu}).
+\label{eq:score}
+\end{equation}
+Fig.~\ref{fig:vae} shows how the autoencoder guides the decision. The VAE learns the manifold of benign features from
+the buffer $\mathcal{V}$; an update that the decoder cannot rebuild from its latent code (large reconstruction error)
+or whose code lies far from the benign latent cloud (large Mahalanobis distance) receives a large score. Because the
+input carries the per-layer log-norms next to the centred directions, the VAE also models the joint benign spread of
+norm and direction across layers, which no per-layer rule captures. The latent statistics
+$(\bar{\boldsymbol\mu},\boldsymbol\Sigma)$ are refitted after every retraining, and the score is divided by the median
+score of the round's reference updates, so that its scale does not drift as the global model moves.
+
+\subsection{GAN Red-Team Hardening}
+A generator $G_\xi$ maps noise and the current benign mean to malicious sketches; the
+detector acts as discriminator. With $\Psi(\mathbf{s})$ the global-loss deviation induced by
+the corresponding update,
+\begin{equation}
+\min_{\phi,\vartheta}\max_{\xi}\ \mathbb{E}_{\mathbf{z}}\big[\Psi(G_\xi(\mathbf{z}))-\nu\,\mathcal{S}(G_\xi(\mathbf{z}))\big]
+-\mathcal{L}_{\mathrm{ELBO}}.
+\label{eq:gan}
+\end{equation}
+The update behind a generated sketch is not available, so $\Psi$ uses the first-order loss change
+$-\eta\langle\nabla F,\Delta\mathbf{w}\rangle$: JL projections preserve inner products, hence
+$\Psi(\tilde{\mathbf{s}})=\frac1L\sum_l\big(1-\cos(\mathbf{c}_l+\tilde{\mathbf{s}}_l,\mathbf{c}_l)\big)$ measures how
+far a sketched update turns away from the trusted descent direction. Generator outputs are bounded
+coordinate-wise by $1.5\times$ the largest benign deviation, and the detector term uses
+$\min(\mathcal{S},2\tau^t)$ to keep the game bounded. The VAE and $G_\xi$ are pre-trained offline in round
+one on 100 reference sketches (200 steps) and updated every $K=10$ rounds (50 alternating steps) on a
+buffer of reference sketches and accepted sketches of trusted clients.
+
+\subsection{Online Conformal Thresholding with Complementary Scores}
+A single reconstruction score is not enough. In pilot runs the VAE scored the identical colluding updates of
+LIE and Min-Max as more typical than honest ones, because they sit at the centre of the benign cloud.
+AEGIS-FL therefore tests $J=4$ nonconformity scores, all computable at the UAV and all normalized by the
+same round's reference updates: (i) the VAE score \eqref{eq:score}, divided by the median reference score
+(raw scores grow between detector updates); (ii) the largest per-layer log-norm excess
+$\max_l(\log\|\Delta\mathbf{w}^t_{i,l}\|-\mathrm{med}\log\|\Delta\mathbf{w}^t_{\mathrm{ref},l}\|)$, where the median is
+taken over the references that ran the same local-step budget as client $i$; (iii) the misalignment
+$-\frac1L\sum_l\cos(\Delta\mathbf{w}^t_{i,l},\mathbf{g}^t_{c,l})$ with the trusted direction; and (iv) the
+collusion score $\max_{j\neq i}\cos(\mathbf{s}^t_i,\mathbf{s}^t_j)$ over the other received sketches. Scores
+(ii)-(iv) are centred on the reference median. For each score $m$ a FIFO buffer
+$\{\mathcal{S}^{(m)}_j\}_{j=1}^{n}$ ($n=200$) holds the scores of the clean reference updates only, so that
+accepted attackers cannot inflate it, and
+\begin{equation}
+\tau^{(m),t}=\mathrm{Quantile}\Big(\{\mathcal{S}^{(m)}_j\};\ \tfrac{\lceil(1-\alpha_t/J)(n+1)\rceil}{n}\Big),
+\label{eq:conformal}
+\end{equation}
+and update $i$ is rejected if $\mathcal{S}^{(m)}(\mathbf{s}^t_i)>\tau^{(m),t}$ for some $m$.
+Equivalently, the minimum of the four conformal p-values is compared with $\alpha_t/J$ (Bonferroni), so the
+union bound keeps the benign rejection probability at most $\alpha_t$ for an update that is exchangeable with
+the references. An adaptive conformal update \cite{gibbs2021aci} $\alpha_{t+1}=\alpha_t+\epsilon(\alpha-\mathrm{err}_t)$,
+$\epsilon=0.005$, tracks drift, with $\mathrm{err}_t$ the rejection rate of this round's trusted clients
+($\rho_i\ge0.55$) and references.
+
+\subsection{Reputation, Selection and Secure Aggregation}
+\begin{equation}
+\rho^{t+1}_i=\beta\rho^t_i+(1-\beta)\,\mathbb{I}\{i\in\mathcal{A}^t\},
+\label{eq:rep}
+\end{equation}
+where $\mathcal{A}^t$ is the set of updates accepted by \eqref{eq:conformal}, with $\beta=0.8$ and $\rho_i^0=0.5$; clients with $\rho_i<\rho_{\min}=0.3$ are not scheduled except
+with probability $0.02$ per round (probation). Accepted updates are clipped at the UAV to
+$C^t=1.5\times$ the median reference-update norm (fixed at round one when DP is on), fixed-point encoded
+and masked with pairwise masks that cancel in the sum \cite{bonawitz2017secagg}; each UAV adds
+$\mathcal{N}(0,\sigma^2C^2/U)$, with $\sigma$ calibrated by an RDP accountant of the sampled Gaussian
+mechanism for user-level $(\varepsilon,\delta)$ after $T$ rounds at participation $q=K/N$.
+
+\begin{algorithm}[!t]
+\caption{\footnotesize AEGIS-FL training over UAV edge servers}\label{alg:aegis}
+
+\begin{algorithmic}[1]
+\Statex \textbf{Input:} clients $\{1,\dots,N\}$ with local data, UAVs $\{1,\dots,U\}$, root set $\mathcal{D}_0=\mathcal{D}_0^A\cup\mathcal{D}_0^B$,
+  rounds $T$, target $\alpha$, $K$, $\beta$, $\rho_{\min}$, $\epsilon$
+\Statex \textbf{Output:} global model $\mathbf{w}^T$, reputations $\boldsymbol\rho^T$
+\Statex \textbf{Initialize:} $\mathbf{w}^0$; secret projections $\{\mathbf{R}_l\}$ shared by the UAVs; $\rho_i\gets\rho^0$;
+  $\alpha_1\gets\alpha$; buffers $\mathcal{B}^{(m)}\gets\emptyset$; VAE and $G_\xi$ pre-trained on 100 reference sketches
+\For{$t=1,\dots,T$}
+  \State Cloud: $\mathbf{g}^t_c\gets$ train $\mathbf{w}^t$ on $\mathcal{D}^A_0$; references $\{\Delta\mathbf{w}^t_{\mathrm{ref},j}\}$ on non-IID shards of $\mathcal{D}^B_0$
+  \State Cloud: schedule $K$ available clients with $\rho_i\ge\rho_{\min}$ (or on probation); broadcast $\mathbf{w}^t,\mathbf{g}^t_c$
+  \For{each scheduled client $i$ \textbf{in parallel}}
+    \State $\Delta\mathbf{w}^t_i\gets\tau_i$ local SGD steps; upload to its UAV (dropped if late)
+  \EndFor
+  \For{each UAV $u$ and each received $\Delta\mathbf{w}^t_i$}
+    \State $\mathbf{s}^t_i\gets$ \eqref{eq:sketch}; feature $\gets[\mathbf{s}^t_i-\mathbf{c}^t;\ \text{log-norm ratios}]$
+    \State scores $\mathcal{S}^{(1..4)}_i$: VAE \eqref{eq:score}, norm, alignment, collusion (normalized by the references)
+    \State $p^{(m)}_i\gets\frac{1+|\{\mathcal{S}\in\mathcal{B}^{(m)}:\mathcal{S}\ge\mathcal{S}^{(m)}_i\}|}{|\mathcal{B}^{(m)}|+1}$; accept iff $\min_m p^{(m)}_i>\alpha_t/4$ \eqref{eq:conformal}
+    \State update $\rho_i$ \eqref{eq:rep}; if accepted: clip to $C^t$, mask, forward
+  \EndFor
+  \State Cloud: secure sum $+\,\mathcal{N}(0,\sigma^2C^2)$; $\mathbf{w}^{t+1}\gets\mathbf{w}^t+\eta_g\cdot$ mean of accepted updates
+  \State append reference scores to $\mathcal{B}^{(m)}$; $\alpha_{t+1}\gets\alpha_t+\epsilon(\alpha-\mathrm{err}_t)$
+  \If{$t\bmod K=0$} update the detector with Algorithm~\ref{alg:train} \EndIf
+\EndFor
+\State \Return $\mathbf{w}^T$, $\boldsymbol\rho^T$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!t]
+\caption{\footnotesize Detector training with the GAN red team}\label{alg:train}
+
+\begin{algorithmic}[1]
+\Statex \textbf{Input:} VAE buffer $\mathcal{V}$ (reference features and accepted features of trusted clients), centre
+  $\mathbf{c}^t$, threshold $\tau^t$, steps $n_s$, weight $\nu$
+\Statex \textbf{Output:} updated VAE $(\phi,\vartheta)$, generator $\xi$, latent statistics $(\bar{\boldsymbol\mu},\boldsymbol\Sigma)$
+\Statex \textbf{Initialize:} warm start from the current $(\phi,\vartheta,\xi)$; standardise inputs with the statistics of $\mathcal{V}$
+\For{$n=1,\dots,n_s$}
+  \State sample a batch $\mathbf{b}\subset\mathcal{V}$ and noise $\mathbf{z}$; $\tilde{\mathbf{s}}\gets G_\xi(\mathbf{z},\mathbf{c}^t)$
+  \State VAE step on $-\mathcal{L}_{\mathrm{ELBO}}(\mathbf{b})-\nu\min(\mathcal{S}(\tilde{\mathbf{s}}),2\tau^t)$
+  \State generator step on $-\big[\Psi(\tilde{\mathbf{s}})-\nu\min(\mathcal{S}(\tilde{\mathbf{s}}),2\tau^t)\big]$
+\EndFor
+\State refit $\bar{\boldsymbol\mu},\boldsymbol\Sigma$ of \eqref{eq:score} on the latent means of $\mathcal{V}$
+\State \Return $(\phi,\vartheta,\xi,\bar{\boldsymbol\mu},\boldsymbol\Sigma)$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Theoretical Analysis}\label{sec:theory}
+\subsection{Calibration Guarantee}
+\begin{theorem}[Benign false-rejection guarantee]\label{thm:conformal}
+If, for every score $m$, the benign score vector at round $t$ is exchangeable with the calibration set, then
+$\Pr\{i\text{ rejected by \eqref{eq:conformal}}\mid i\text{ benign}\}\le\sum_m\alpha_t/J=\alpha_t$.
+\end{theorem}
+\begin{proof}
+Fix a score $m$ and let $\mathcal{S}_{n+1}$ be the score of the benign update. If
+$(\mathcal{S}_1,\dots,\mathcal{S}_{n+1})$ is exchangeable, the rank of $\mathcal{S}_{n+1}$ is uniform on
+$\{1,\dots,n+1\}$ (ties broken at random), so $\Pr\{\mathcal{S}_{n+1}>\tau^{(m),t}\}$, the probability that it is among the
+$n+1-\lceil(1-\alpha_t/J)(n+1)\rceil$ largest values, is at most $\alpha_t/J$
+\cite{vovk2005alrw,angelopoulos2023gentle}; equivalently, the conformal p-value satisfies
+$\Pr\{p^{(m)}\le\alpha_t/J\}\le\alpha_t/J$. The update is rejected iff $p^{(m)}\le\alpha_t/J$ for some $m$, and the union
+bound over the $J$ scores gives $\Pr\{\text{rejected}\}\le J\cdot\alpha_t/J=\alpha_t$. No independence between the scores is
+needed.
+\end{proof}
+\begin{remark}
+The references are trained on clean root data, not on client data, so exchangeability with benign clients is
+an approximation; Section~\ref{sec:eval} measures the empirical benign rejection rate against $\alpha$.
+\end{remark}
+\subsection{Convergence under Attack}
+\begin{proposition}[Effective attacker fraction]\label{prop:conv}
+Let $A_t$ be the $n_t$ accepted updates of round $t$, each clipped to norm at most $C$, $m_t$ of them malicious,
+and let $\bar{\mathbf{b}}_t$ be the mean of the accepted benign updates. The aggregate satisfies
+$\big\|\frac1{n_t}\sum_{i\in A_t}\Delta\mathbf{w}_i-\bar{\mathbf{b}}_t\big\|\le2\gamma^{\mathrm{eff}}_tC$ with
+$\gamma^{\mathrm{eff}}_t=m_t/n_t$. If the global objective $F$ is $L$-smooth and the benign mean update is an
+unbiased estimate of $-\eta\nabla F(\mathbf{w}^t)$ with variance $\sigma^2$, the analysis of SGD with biased
+gradients \cite{ajalloeian2020biased} with server step $\eta\le1/L$ gives
+\begin{multline*}
+\frac1T\sum_{t<T}\mathbb{E}\|\nabla F(\mathbf{w}^t)\|^2\le\frac{2(F(\mathbf{w}^0)-F^\star)}{\eta T}+L\eta\sigma^2\\
++\frac{4C^2}{\eta^2}\cdot\frac1T\sum_{t<T}\mathbb{E}\big[(\gamma^{\mathrm{eff}}_t)^2\big].
+\end{multline*}
+\end{proposition}
+\begin{proof}
+Write the aggregate as $\frac1{n_t}\big(\sum_{i\in A_t^b}\Delta\mathbf{w}_i+\sum_{i\in A_t^m}\Delta\mathbf{w}_i\big)
+=(1-\gamma^{\mathrm{eff}}_t)\bar{\mathbf{b}}_t+\gamma^{\mathrm{eff}}_t\bar{\mathbf{m}}_t
+=\bar{\mathbf{b}}_t+\gamma^{\mathrm{eff}}_t(\bar{\mathbf{m}}_t-\bar{\mathbf{b}}_t)$, where $A^b_t,A^m_t$ are the accepted benign and
+malicious updates and $\bar{\mathbf{m}}_t$ the malicious mean. Clipping gives $\|\bar{\mathbf{m}}_t\|,\|\bar{\mathbf{b}}_t\|\le C$,
+hence the first claim. In gradient units the server step is $\mathbf{w}^{t+1}=\mathbf{w}^t-\eta(\mathbf{g}_t+\boldsymbol\delta_t)$ with
+$\mathbb{E}\mathbf{g}_t=\nabla F(\mathbf{w}^t)$, $\mathbb{E}\|\mathbf{g}_t-\nabla F\|^2\le\sigma^2$ and
+$\|\boldsymbol\delta_t\|\le2\gamma^{\mathrm{eff}}_tC/\eta$. $L$-smoothness gives
+$\mathbb{E}F(\mathbf{w}^{t+1})\le F(\mathbf{w}^t)-\frac\eta2\|\nabla F\|^2+\frac\eta2\|\boldsymbol\delta_t\|^2+\frac{L\eta^2}{2}\sigma^2$ for
+$\eta\le1/L$ (Young's inequality on the cross term \cite{ajalloeian2020biased}); summing over $t$ and dividing by $\eta T/2$
+gives the bound.
+\end{proof}
+The error floor is governed by $\gamma^{\mathrm{eff}}$, the attackers' share after filtering, not by $\gamma$.
+The conformal tests reduce it within a round, and the reputation reduces it across rounds by keeping flagged clients
+off the schedule. Rejecting a benign update with probability $\le\alpha$ removes honest information but adds no
+attacker mass; its effect is the selection bias of the benign mean, which is small when $\alpha$ is small.
+Table~\ref{tab:energy} reports the measured $\gamma^{\mathrm{eff}}$ over the last 100 rounds.
+
+\subsection{Privacy}
+\begin{proposition}[Privacy]\label{prop:dp}
+Assume each round includes every client independently with probability $q=K/N$. Each client's contribution to the
+cloud's sum is clipped to $C$ (or zero when rejected), and the sum receives $\mathcal{N}(0,\sigma^2C^2\mathbf{I})$.
+After $T$ rounds the released models are $(\varepsilon,\delta)$ user-level DP with
+$\varepsilon=\min_{\lambda>1}\big[T\,R_\lambda(q,\sigma)+\log\frac{\lambda-1}{\lambda}-\frac{\log\delta+\log\lambda}{\lambda-1}\big]$,
+where $R_\lambda$ is the RDP of the sampled Gaussian mechanism \cite{mironov2019sgm}.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Adding or removing a client changes the sum by at most $C$ whether it is accepted or not, so each round is a
+sampled Gaussian mechanism with sensitivity $C$; RDP composes additively over rounds \cite{mironov2017rdp} and the
+conversion to $(\varepsilon,\delta)$ follows Balle et al.\ (used in the accountant). Pairwise masks reveal only the sum
+to the cloud. The UAVs see individual updates and are trusted not to collude with the cloud.
+\end{proof}
+In the experiments scheduling also depends on availability and reputation, so the uniform-sampling assumption is an
+approximation; we report the $\sigma$ obtained from the accountant for the target $\varepsilon$.
+
+\subsection{Complexity}
+Sketching costs $\mathcal{O}(kd)$ per update at the UAV, the four scores
+$\mathcal{O}(kL\,n_t+d)$ per update, the collusion score $\mathcal{O}(n_t^2kL)$ per round and the VAE forward pass is
+negligible; UAVs upload $kL$ floats per trusted sketch for detector training. Measured times and traffic are in
+Table~\ref{tab:overhead}.
+
+% ============ merged from sec_eval.tex ============
+\section{Performance Evaluation}\label{sec:eval}
+
+\subsection{Experimental Setup}\label{sec:setup}
+\subsubsection{Network and devices} $N=500$ ground clients (60\% IoT sensor nodes, 40\% smartphones,
+Section~\ref{sec:system}) are placed around eight hotspots in a $2\times2$\,km area and served by $U=10$ UAVs hovering
+at 100\,m over an urban A2G channel ($f_c=2$\,GHz, $a=9.61$, $b=0.16$ \cite{alhourani2014optimal}, 10\,MHz per UAV
+shared equally among its scheduled clients, $N_0=-174$\,dBm/Hz) with a 100\,Mb/s backhaul. Each round the cloud
+schedules $K=50$ available clients ($q=0.1$); the deadline is the 95th percentile of the client latency.
+
+\subsubsection{Datasets and models} Table~\ref{tab:data} lists the six datasets: three IoT and sensor tasks,
+CICIoT2023 \cite{neto2023ciciot} (eight traffic classes), Edge-IIoTset \cite{ferrag2022edgeiiot} (15 classes) and SensIT
+\cite{duarte2004sensit} (acoustic/seismic vehicle classification by a wireless sensor network, three classes), and three
+image tasks, Fashion-MNIST \cite{xiao2017fmnist}, FEMNIST \cite{caldas2018leaf} (natural split over 500 writers) and
+CIFAR-10 \cite{krizhevsky2009cifar}. Labels are split by a balanced Dirichlet(0.5) prior except for FEMNIST. Every client
+holds out 10\% of its data for a pooled validation set; the 500-sample clean root set is drawn from that pool and
+removed from it; all results are on the official test sets. Models are a 128-64 MLP for the tabular tasks and small
+CNNs for the images (bf16 autocast in local training). All methods run 300 rounds with the same clients, local steps
+(batch 32) and learning rate, selected per dataset for FedAvg without attack on the validation set (0.3 for the
+tabular tasks, 0.1 for the images).
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{\footnotesize Datasets, federated splits ($N=500$ clients) and models. Val.\ = pooled 10\% client hold-out minus the 500-sample root set.}
+\label{tab:data}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{l l c c r r r c r}
+\toprule
+Dataset & Abbr. & Feat. & $C$ & Train & Val. & Test & Split & $d$ \\
+\midrule
+CICIoT2023 & CIC & 39 & 8 & 69{,}300 & 5{,}000 & 19{,}200 & Dir(0.5) & 13{,}896 \\
+Edge-IIoTset & EIoT & 65 & 15 & 109{,}757 & 5{,}000 & 30{,}439 & Dir(0.5) & 17{,}679 \\
+SensIT & SIT & 100 & 3 & 70{,}823 & 5{,}000 & 19{,}705 & Dir(0.5) & 21{,}379 \\
+F-MNIST & FM & 1x28x28 & 10 & 54{,}000 & 5{,}000 & 10{,}000 & Dir(0.5) & 215{,}370 \\
+FEMNIST & FEM & 1x28x28 & 62 & 86{,}576 & 5{,}000 & 11{,}105 & writers & 222{,}078 \\
+CIFAR-10 & C10 & 3x32x32 & 10 & 45{,}000 & 4{,}500 & 10{,}000 & Dir(0.5) & 188{,}810 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsubsection{Attacks} Unless stated otherwise $\gamma=0.3$ of the clients are malicious: label flipping ($y\to C-1-y$), sign
+flipping ($-4\times$ the honest update), Gaussian noise ($\sigma=1$), LIE \cite{baruch2019lie}, Min-Max and Min-Sum
+\cite{shejwalkar2021manipulating} with full knowledge of the round's benign updates, the DBA \cite{xie2020dba} and
+Neurotoxin \cite{zhang2022neurotoxin} backdoors (half of each batch poisoned; target class: benign traffic for the IDS
+tasks), and the adaptive attacker of Section~\ref{sec:threat}. The adaptive attacker trains its own surrogate of all
+four AEGIS-FL tests (own projection seed, own VAE on the benign updates it observes), starts from
+$\boldsymbol\mu+\mathcal{N}(\mathbf{0},\mathrm{diag}(\boldsymbol\sigma^2))$ and sends the largest perturbation along
+$-\mathrm{sign}(\boldsymbol\mu)\odot\boldsymbol\sigma$ that keeps every surrogate score inside the benign 90th percentile.
+
+\subsubsection{Baselines} FedAvg \cite{mcmahan2017fedavg}, Krum \cite{blanchard2017krum}, coordinate-wise trimmed mean and median
+\cite{yin2018byzantine} Krum and the trimmed mean are told the true number of attackers, FLTrust \cite{cao2021fltrust}
+(same root set as AEGIS-FL), FLAME \cite{nguyen2022flame}, FLDetector \cite{zhang2022fldetector} and FreqFed
+\cite{fereidooni2024freqfed}, all re-implemented in the same simulator. Baselines aggregate plaintext updates at the cloud;
+AEGIS-FL ($k=64$, 16-dimensional latent space, $\alpha=0.05$) aggregates with pairwise masking and, unless stated, no DP
+noise. Every server discards non-finite updates.
+
+\subsubsection{Metrics and protocol} Accuracy and backdoor Attack Success Rate (ASR), the share of triggered non-target test
+samples classified as the target are the mean of the evaluations at rounds 260-300, because single-round values
+oscillate under attack; detection TPR and FPR count every received update. The main comparison (6 datasets, 9 defenses,
+10 attack conditions) uses 5 seeds per cell; the calibration and strong-adaptive studies use 3 seeds and the
+malicious-ratio, ablation and privacy studies 2 seeds. %Results are means over seeds; standard deviations and every cell of the main comparison are in the supplementary material.
+
+\subsection{Robustness to Untargeted Poisoning}
+Against the hardest optimized attack (Min-Max), AEGIS-FL is +5.4\,pp ahead of the best baseline (FLTrust) dataset-averaged and does not pay a clean-accuracy tax (78.9\% vs.\ FedAvg 78.7\%).
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\caption{\footnotesize Test accuracy (\%, mean over seeds of the average of the evaluations at rounds 260-300; 300 rounds, $\gamma=0.3$): without attack (Cl.), averaged over the nine attacks (Avg.) and under the worst attack (Wst.). Bold: best per column.}
+\label{tab:summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccccccccccc}
+\toprule
+ & \multicolumn{3}{c}{CICIoT2023} & \multicolumn{3}{c}{Edge-IIoTset} & \multicolumn{3}{c}{SensIT} & \multicolumn{3}{c}{F-MNIST} & \multicolumn{3}{c}{FEMNIST} & \multicolumn{3}{c}{CIFAR-10} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13} \cmidrule(lr){14-16} \cmidrule(lr){17-19}
+Method & Cl. & Avg. & Wst. & Cl. & Avg. & Wst. & Cl. & Avg. & Wst. & Cl. & Avg. & Wst. & Cl. & Avg. & Wst. & Cl. & Avg. & Wst. \\
+\midrule
+FedAvg & 70.5 & 51.6 & 11.2 & 85.5 & 45.0 & 4.2 & 83.2 & 67.2 & 29.7 & \textbf{89.1} & 55.6 & 10.0 & 80.9 & 44.6 & 4.8 & 63.2 & 37.3 & 9.8 \\
+Krum & 61.0 & 56.3 & 34.4 & 67.9 & 64.8 & 56.4 & 59.3 & 62.4 & 50.8 & 79.2 & 64.3 & 11.6 & 62.8 & 44.4 & 5.3 & 40.1 & 31.0 & 10.0 \\
+TrMean & 69.1 & 60.7 & 43.4 & 82.2 & 74.9 & 52.8 & 79.9 & 71.8 & 51.7 & 87.8 & 67.4 & 18.8 & 77.0 & 53.6 & 5.6 & 59.0 & 41.4 & 11.4 \\
+Median & 68.8 & 62.1 & 50.3 & 80.9 & 78.4 & 74.8 & 78.6 & 73.9 & 62.0 & 87.5 & 73.1 & 41.8 & 75.9 & 52.8 & 8.3 & 58.0 & 41.2 & 15.2 \\
+FLTrust & 67.7 & 67.1 & 65.9 & 83.1 & 83.0 & 81.3 & 77.8 & 78.3 & 76.4 & 88.2 & 87.1 & 85.7 & \textbf{81.0} & 80.0 & 78.6 & 60.6 & 54.8 & 46.0 \\
+FLAME & 68.9 & 68.3 & 65.9 & 84.0 & 84.1 & 78.4 & 79.7 & 79.2 & 70.8 & 88.1 & 84.4 & 76.4 & 79.7 & 73.3 & 48.7 & 61.0 & 51.1 & 40.4 \\
+FLDetector & 70.4 & 61.1 & 45.7 & \textbf{85.7} & 57.9 & 11.5 & 76.4 & 71.0 & 50.7 & 89.1 & 57.7 & 10.0 & 80.8 & 44.9 & 4.6 & 63.1 & 37.8 & 9.9 \\
+FreqFed & 69.0 & 67.6 & 59.9 & 84.6 & 80.6 & 57.3 & 80.0 & 77.4 & 61.8 & 88.3 & 81.3 & 67.7 & 80.5 & 73.7 & 62.7 & 61.9 & 49.4 & 41.5 \\
+\textbf{AEGIS-FL} & \textbf{70.5} & \textbf{70.3} & \textbf{70.0} & 85.7 & \textbf{85.9} & \textbf{85.2} & \textbf{83.7} & \textbf{83.3} & \textbf{83.0} & 89.1 & \textbf{88.9} & \textbf{88.6} & 81.0 & \textbf{80.6} & \textbf{79.6} & \textbf{63.2} & \textbf{61.4} & \textbf{55.4} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{fig_heatmap}
+\caption{Test accuracy (\%) per attack and defense, averaged over the six datasets ($\gamma=0.3$, rounds 260-300,
+mean over seeds). Bold: best defense per attack.}\label{fig:heatmap}
+\end{figure}
+Table~\ref{tab:summary} reports accuracy without attack, averaged over the nine attacks and under the worst attack,
+and Fig.~\ref{fig:heatmap} breaks the average down by attack. Averaged over the datasets, AEGIS-FL reaches
+78.9\% without attack and 78.4\% under attack. The optimized attacks separate the defenses most
+clearly: under Min-Max the dataset-averaged accuracy is 78.6\% for AEGIS-FL, against 73.2\%
+for FLTrust, 67.1\% for FLAME, 69.6\% for FreqFed and 37.7\% for FedAvg; under
+Min-Sum 78.6\% against 73.2\%, 68.6\% and 36.5\%; under LIE
+78.6\% against 72.8\%, 72.6\% and 68.3\%. The colluding LIE/Min-Max/Min-Sum updates
+are identical to one another, which the collusion test exposes (Table~\ref{tab:detect}, Fig.~\ref{fig:scores}(l)), while
+their VAE scores overlap with the benign ones (Fig.~\ref{fig:scores}(i)). Scaled and noisy updates (sign flip: 78.2\% vs.\ 75.2\% for
+FLTrust; Gaussian: 78.7\% vs.\ 76.5\%) are caught by the norm test (Fig.~\ref{fig:scores}(b)). Without attack,
+AEGIS-FL stays at FedAvg's accuracy (78.9\% vs.\ 78.7\%), whereas FLTrust (76.4\%),
+FLAME (76.9\%) and Krum (61.7\%) pay for their filtering even when nobody attacks.
+Fig.~\ref{fig:curves} shows that the gap under Min-Max opens early and persists over the 300 rounds.
+Table~\ref{tab:sig} tests the differences: paired over the 30 (dataset, seed) runs, AEGIS-FL is significantly more
+accurate than the baseline (one-sided Wilcoxon signed-rank, $p<0.05$) in 79 of the 80 (attack, baseline)
+pairs; the gains are largest against the optimized attacks and smallest without attack, where FedAvg is already optimal.
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\caption{\footnotesize Accuracy gain of AEGIS-FL over each baseline (percentage points, mean over the six datasets and seeds). $^\dagger$: AEGIS-FL better with $p<0.05$ (one-sided Wilcoxon signed-rank test, paired over dataset$\times$seed).}
+\label{tab:sig}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccccc}
+\toprule
+Attack & FedAvg & Krum & TrM & Med & FLTr & FLAME & FLD & FrqF \\
+\midrule
+No attack & +0.1$^\dagger$ & +17.2$^\dagger$ & +3.0$^\dagger$ & +3.9$^\dagger$ & +2.5$^\dagger$ & +2.0$^\dagger$ & +1.3$^\dagger$ & +1.5$^\dagger$ \\
+Label flip & +8.4$^\dagger$ & +14.4$^\dagger$ & +5.2$^\dagger$ & +5.4$^\dagger$ & +1.9$^\dagger$ & +5.9$^\dagger$ & +7.1$^\dagger$ & +5.9$^\dagger$ \\
+Sign flip & +66.5$^\dagger$ & +14.8$^\dagger$ & +6.7$^\dagger$ & +7.4$^\dagger$ & +3.0$^\dagger$ & +5.5$^\dagger$ & +48.0$^\dagger$ & +14.0$^\dagger$ \\
+Gaussian & +60.5$^\dagger$ & +15.3$^\dagger$ & +2.2$^\dagger$ & +3.6$^\dagger$ & +2.2$^\dagger$ & +1.1$^\dagger$ & +37.8$^\dagger$ & +8.3$^\dagger$ \\
+LIE & +10.3$^\dagger$ & +49.7$^\dagger$ & +33.5$^\dagger$ & +33.3$^\dagger$ & +5.8$^\dagger$ & +6.0$^\dagger$ & +10.9$^\dagger$ & +5.2$^\dagger$ \\
+Min-Max & +40.9$^\dagger$ & +36.7$^\dagger$ & +45.8$^\dagger$ & +35.8$^\dagger$ & +5.3$^\dagger$ & +11.4$^\dagger$ & +39.0$^\dagger$ & +8.9$^\dagger$ \\
+Min-Sum & +42.1$^\dagger$ & +36.0$^\dagger$ & +47.8$^\dagger$ & +36.3$^\dagger$ & +5.4$^\dagger$ & +10.0$^\dagger$ & +40.6$^\dagger$ & +9.6$^\dagger$ \\
+DBA & +12.5$^\dagger$ & +17.1$^\dagger$ & +3.3$^\dagger$ & +4.1$^\dagger$ & +2.2$^\dagger$ & +1.9$^\dagger$ & +13.8$^\dagger$ & +1.5$^\dagger$ \\
+Neurotoxin & +12.3$^\dagger$ & +20.7$^\dagger$ & +4.5$^\dagger$ & +5.4$^\dagger$ & +2.1$^\dagger$ & +1.9$^\dagger$ & +12.5$^\dagger$ & +6.2$^\dagger$ \\
+Adaptive & +0.1 & +16.1$^\dagger$ & +1.8$^\dagger$ & +2.3$^\dagger$ & +2.2$^\dagger$ & +1.3$^\dagger$ & +0.5$^\dagger$ & +0.9$^\dagger$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{\footnotesize Detection of malicious updates (\%), TPR/FPR per dataset: TPR averaged over the nine attacks, FPR (benign updates flagged) over all ten conditions, $\gamma=0.3$. FedAvg, trimmed mean and median do not flag clients.}
+\label{tab:detect}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & CIC & EIoT & SIT & FM & FEM & C10 \\
+\midrule
+Krum & 98/98 & 99/98 & 98/98 & 98/98 & 98/98 & 97/98 \\
+FLTrust & 49/33 & 52/39 & 40/34 & 50/30 & 51/29 & 52/27 \\
+FLAME & 79/30 & 84/29 & 63/29 & 71/33 & 70/30 & 64/36 \\
+FLDetector & 8/0 & 7/0 & 8/1 & 2/0 & 4/0 & 3/0 \\
+FreqFed & 77/31 & 81/28 & 67/29 & 71/33 & 73/31 & 64/36 \\
+\textbf{AEGIS-FL} & 81/6 & 70/8 & 62/10 & 71/5 & 69/9 & 66/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=\textwidth]{fig_scores}
+\caption{\footnotesize Why four tests: distribution of each AEGIS-FL score for benign (blue) and malicious (orange) updates on
+Fashion-MNIST ($\gamma=0.3$, rounds 101-300, seed 0); dashed: median per-test threshold at $\alpha_t/4$. Columns: VAE
+score, norm excess, misalignment, collusion. Rows: sign flip (a)-(d), label flip (e)-(h), Min-Max (i)-(l),
+Neurotoxin (m)-(p). Different attacks are exposed by different tests-sign and label flipping by the norm excess, the
+identical Min-Max updates by the collusion score, Neurotoxin by the VAE and collusion scores-and no single test
+exposes all four; in these late rounds misalignment carries little signal on Fashion-MNIST.}\label{fig:scores}
+\end{figure*}
+\begin{figure*}[!t]\centering
+\includegraphics[width=\textwidth]{fig_curves_minmax}
+\caption{\footnotesize Test accuracy vs.\ round under Min-Max ($\gamma=0.3$), mean over seeds: (a) CICIoT2023, (b) Edge-IIoTset,
+(c) SensIT, (d) Fashion-MNIST, (e) FEMNIST, (f) CIFAR-10.}\label{fig:curves}
+\end{figure*}
+
+\subsection{Backdoor Attacks}
+AEGIS-FL cuts Neurotoxin backdoor success by $\approx$46 points (46.9\% vs.\ 92.8\%
+for FedAvg and 92.5\% for FLAME) but does not solve distributed DBA at $\gamma=0.3$ (98.9\%), consistent with
+every other evaluated defense except Krum-Krum succeeds on part of DBA at a large clean-accuracy cost (Sec.~V-B).
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\caption{\footnotesize Backdoor attack success rate (\%, lower is better, average of rounds 260-300, mean$\pm$std over seeds), DBA and Neurotoxin, $\gamma=0.3$. Bold: lowest per column.}
+\label{tab:asr}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccccccccccc}
+\toprule
+ & \multicolumn{2}{c}{CICIoT2023} & \multicolumn{2}{c}{Edge-IIoTset} & \multicolumn{2}{c}{SensIT} & \multicolumn{2}{c}{F-MNIST} & \multicolumn{2}{c}{FEMNIST} & \multicolumn{2}{c}{CIFAR-10} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Method & DBA & NT & DBA & NT & DBA & NT & DBA & NT & DBA & NT & DBA & NT \\
+\midrule
+FedAvg & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 50.2$\pm$50.0 & 64.2$\pm$45.7 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.0$\pm$0.3 & 92.9$\pm$0.4 \\
+Krum & \textbf{0.0$\pm$0.1} & 99.9$\pm$0.0 & \textbf{40.0$\pm$54.8} & 99.6$\pm$0.9 & \textbf{100.0$\pm$0.0} & 100.0$\pm$0.0 & \textbf{5.7$\pm$1.8} & 100.0$\pm$0.0 & \textbf{22.9$\pm$43.1} & 100.0$\pm$0.0 & 98.1$\pm$0.5 & 98.1$\pm$0.3 \\
+TrMean & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & \textbf{100.0$\pm$0.0} & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 99.8$\pm$0.1 & 94.4$\pm$0.3 & 92.8$\pm$0.4 \\
+Median & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 94.3$\pm$0.3 & 94.6$\pm$0.5 \\
+FLTrust & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 80.0$\pm$44.7 & 80.0$\pm$44.7 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & \textbf{93.7$\pm$1.0} & 92.3$\pm$0.8 \\
+FLAME & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 60.0$\pm$54.8 & 60.0$\pm$54.8 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.6$\pm$0.6 & 95.3$\pm$0.4 \\
+FLDetector & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 50.2$\pm$50.0 & 64.2$\pm$45.7 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.0$\pm$0.4 & 93.4$\pm$0.6 \\
+FreqFed & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.4$\pm$0.7 & 94.1$\pm$0.8 \\
+\textbf{AEGIS-FL} & 100.0$\pm$0.0 & \textbf{0.1$\pm$0.3} & 100.0$\pm$0.0 & \textbf{40.0$\pm$54.8} & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 99.3$\pm$1.6 & \textbf{15.1$\pm$5.4} & 99.8$\pm$0.3 & \textbf{92.9$\pm$14.3} & 94.4$\pm$0.3 & \textbf{33.3$\pm$17.6} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+Table~\ref{tab:asr} reports the ASR. Neurotoxin trains every attacker on the full trigger with gradients projected onto
+rarely-updated coordinates; the resulting updates are mutually similar, and the collusion and VAE tests lower the ASR
+substantially on four of the six datasets (it stays high on SensIT and FEMNIST), so the mean ASR falls to 46.9\% for AEGIS-FL against 92.8\% for FedAvg and
+92.5\% for FLAME. DBA splits the trigger over four groups of attackers whose updates are dominated by
+clean data; at $\gamma=0.3$ no evaluated defense prevents it (mean ASR 98.9\% for AEGIS-FL, 95.6\%
+for FLTrust), except Krum on some datasets (44.5\%) at a large cost in clean accuracy.
+
+\subsection{Defense-Aware Adaptive Attacker}
+The adaptive attacker keeps its crafted updates inside the benign range of a surrogate of all four tests. With the
+default target (benign 90th percentile) the admissible perturbation is small: the dataset-averaged accuracy of FedAvg
+changes only from 78.7\% to 78.3\% and that of AEGIS-FL from 78.9\% to
+78.5\% (TPR 12.0\%). A stronger variant that targets the 99th percentile, i.e.\ accepts a
+higher risk of detection in exchange for a larger perturbation, does not change the picture: AEGIS-FL keeps
+78.5\%, FedAvg 78.4\%, FLTrust 76.4\% and FLAME
+77.3\% (TPR of AEGIS-FL 12.4\%). Staying undetected and being harmful are in tension
+once norm, direction and mutual similarity are all constrained; this is evidence about these attackers, not a proof that
+no stronger one exists (e.g., one that learns the root distribution).
+
+\subsection{Effect of the Malicious Ratio}
+\begin{figure*}[!t]\centering
+\includegraphics[width=\textwidth]{fig_ratio}
+\caption{\footnotesize Robustness vs.\ malicious ratio $\gamma$ (mean over seeds, rounds 260-300). CICIoT2023: (a) label flip,
+(b) Min-Max, (c) DBA backdoor ASR (lower is better), (d) adaptive attack. Fashion-MNIST: (e) label flip, (f) Min-Max,
+(g) DBA ASR, (h) adaptive attack. All other panels show test accuracy.}\label{fig:ratio}
+\end{figure*}
+Fig.~\ref{fig:ratio} varies $\gamma$ from 0.1 to 0.5 on one IoT and one image task. Under label flipping and Min-Max,
+AEGIS-FL stays flat up to $\gamma=0.5$ on both datasets (panels (a), (b), (e), (f)). FLAME, FreqFed and the median, which
+assume an honest majority, collapse at $\gamma=0.5$, and FedAvg degrades steadily with $\gamma$; FLTrust, which also uses
+the root set, stays flat but below AEGIS-FL. The adaptive attacker is harmless at every ratio (panels (d), (h)). Against
+DBA, AEGIS-FL lowers the ASR only at $\gamma=0.1$ (panels (c), (g)); from $\gamma=0.2$ on every defense fails.
+
+\subsection{Calibration of the Benign Rejection Rate}
+The conformal guarantee holds approximately: the empirical benign rejection stays
+below the target for $\alpha\le0.02$ but can exceed it by up to about a factor of two for
+$\alpha\ge0.05$, because references and client updates are not perfectly exchangeable. An operator who needs a hard
+cap should set $\alpha$ to half the tolerated rate.
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{fig_conformal}
+\caption{Empirical benign rejection rate of AEGIS-FL vs.\ target $\alpha$ (dashed: ideal), (a) without attack and
+(b) under Min-Max with $\gamma=0.3$; one marker per dataset.}\label{fig:conformal}
+\end{figure}
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{\footnotesize Empirical benign rejection rate of AEGIS-FL (\%, mean$\pm$std over seeds) vs.\ target $\alpha$, without attack (top) and under Min-Max with $\gamma=0.3$ (bottom).}
+\label{tab:conformal}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{ccccccc}
+\toprule
+$\alpha$ & CIC & EIoT & SIT & FM & FEM & C10 \\
+\midrule
+0.01 & 0.4$\pm$0.0 & 0.5$\pm$0.0 & 0.5$\pm$0.1 & 0.3$\pm$0.1 & 0.4$\pm$0.0 & 0.4$\pm$0.0 \\
+0.02 & 2.4$\pm$0.1 & 2.7$\pm$0.1 & 2.5$\pm$0.1 & 2.1$\pm$0.1 & 2.6$\pm$0.0 & 2.3$\pm$0.0 \\
+0.05 & 6.8$\pm$0.6 & 8.8$\pm$0.2 & 10.3$\pm$0.7 & 5.1$\pm$0.5 & 9.1$\pm$0.4 & 5.4$\pm$0.6 \\
+0.1 & 12.0$\pm$0.3 & 14.1$\pm$0.9 & 16.2$\pm$0.4 & 11.2$\pm$0.4 & 18.7$\pm$1.5 & 11.9$\pm$0.5 \\
+0.2 & 22.2$\pm$1.0 & 24.7$\pm$1.3 & 24.8$\pm$1.7 & 21.9$\pm$1.0 & 36.2$\pm$2.8 & 22.5$\pm$0.5 \\
+\midrule
+0.01 & 0.0$\pm$0.0 & 0.1$\pm$0.0 & 0.1$\pm$0.1 & 0.0$\pm$0.0 & 0.2$\pm$0.1 & 0.0$\pm$0.0 \\
+0.02 & 0.2$\pm$0.1 & 0.9$\pm$0.1 & 0.8$\pm$0.1 & 0.2$\pm$0.1 & 0.9$\pm$0.1 & 0.2$\pm$0.0 \\
+0.05 & 6.4$\pm$0.2 & 8.1$\pm$0.2 & 9.8$\pm$0.4 & 5.0$\pm$0.4 & 8.7$\pm$1.0 & 5.7$\pm$0.7 \\
+0.1 & 11.9$\pm$0.6 & 13.7$\pm$0.9 & 15.1$\pm$1.2 & 10.7$\pm$0.9 & 18.4$\pm$2.1 & 11.8$\pm$0.6 \\
+0.2 & 21.7$\pm$0.6 & 23.6$\pm$0.8 & 23.3$\pm$1.3 & 21.3$\pm$0.2 & 35.4$\pm$3.0 & 22.5$\pm$0.7 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+Table~\ref{tab:conformal} and Fig.~\ref{fig:conformal} compare the measured benign rejection rate with the target
+$\alpha$. The rate grows monotonically with $\alpha$, with and without attack. It is below the target at $\alpha=0.01$ and within
+about one percentage point of it at $\alpha=0.02$; for $\alpha\ge0.05$ it exceeds the target by a factor of up to about two (mean 7.6\% at
+$\alpha=0.05$ without attack). The guarantee of Theorem~\ref{thm:conformal} therefore holds only approximately here: the
+references are trained on clean root data and are not exchangeable with every client's updates, and FEMNIST, whose
+writers differ most from the root set, shows the largest excess. An operator who needs a hard cap can set $\alpha$ to
+half the tolerated rate. Table~\ref{tab:hetero} splits the rate by device class: IoT nodes, whose short step budget makes
+their updates differ most from the references, are rejected slightly more often than smartphones.
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{\footnotesize Benign rejection rate of AEGIS-FL by device type (\%, $\alpha=0.05$, mean over seeds and all ten attack conditions): IoT nodes run 5 local steps, smartphones 10.}
+\label{tab:hetero}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccc}
+\toprule
+Device & CIC & EIoT & SIT & FM & FEM & C10 \\
+\midrule
+IoT sensor & 6.4 & 8.5 & 9.7 & 5.0 & 9.5 & 5.6 \\
+Smartphone & 5.6 & 7.0 & 9.3 & 4.7 & 8.1 & 4.8 \\
+All & 6.1 & 7.9 & 9.6 & 4.9 & 8.9 & 5.3 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+\subsection{Ablation Study}
+Two components do not carry their weight in our experiments: replacing the VAE by
+a plain squared-distance score on the same features costs no accuracy, and removing the GAN red team has no
+measurable effect. The robustness of AEGIS-FL comes from the feature design (norms next to directions) and
+the calibrated combination of four tests rather than from the generative models; we keep the VAE/GAN as
+defense-in-depth against unseen attacks, but their value is not demonstrated here.
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\caption{\footnotesize Ablation: test accuracy (\%) averaged over sign flip, label flip and Min-Max ($\gamma=0.3$), and benign rejection rate (\%, same runs).}
+\label{tab:ablation}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lccccccc}
+\toprule
+Variant & CIC & EIoT & SIT & FM & FEM & C10 & Rej. \\
+\midrule
+AEGIS-FL (full) & 70.3 & 85.7 & 83.3 & 88.8 & 80.3 & 59.8 & 7.0 \\
+$-$norm features (Eq.~\eqref{eq:sketch} only) & 68.6 & 83.9 & 82.2 & 87.6 & 79.6 & 55.3 & 7.3 \\
+$-$norm test & 69.9 & 84.6 & 83.2 & 88.4 & 80.3 & 57.2 & 7.5 \\
+$-$alignment test & 70.2 & 85.4 & 83.5 & 88.9 & 80.4 & 59.6 & 7.2 \\
+$-$collusion test & 68.7 & 85.4 & 80.5 & 87.8 & 78.8 & 51.7 & 5.3 \\
+$-$VAE (distance score) & 70.3 & 85.5 & 83.6 & 88.9 & 80.5 & 60.4 & 6.7 \\
+$-$GAN red team & 70.2 & 85.3 & 83.4 & 88.8 & 80.6 & 59.5 & 7.1 \\
+$-$online conformal & 70.2 & 85.2 & 83.0 & 88.8 & 78.5 & 59.1 & 9.4 \\
+$-$reputation & 70.0 & 85.1 & 82.3 & 88.6 & 78.8 & 59.5 & 9.9 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+Table~\ref{tab:ablation} removes one component at a time under sign flipping, label flipping and Min-Max. The
+largest losses come from removing the norm information (the variant that uses Eq.~\eqref{eq:sketch} and the VAE only)
+and the collusion test; removing the alignment test costs little. Two results run against the original design:
+replacing the VAE by the plain squared distance $\|\tilde{\mathbf{s}}\|^2$ on the same features does not reduce
+accuracy, and removing the GAN red team has no measurable effect, i.e., in these experiments the robustness comes from
+the feature design and the calibrated combination of tests rather than from the generative models. On CIFAR-10, the hardest task, removing the norm information or the collusion test costs 4.5 and
+8.0 points. Without the online conformal calibration (thresholds frozen after round one) the benign
+rejection rate rises from 7\% to 9\%; without the reputation, it rises to 10\%, and the
+attackers keep 30\% of the received updates in the last 100 rounds (Table~\ref{tab:energy}).
+
+\subsection{Overhead and Energy}
+\begin{table*}[!tbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{8pt}
+\renewcommand{\arraystretch}{1}
+\caption{\footnotesize Overhead per round: defense computation (ms, measured on one shared RTX A4000, all UAVs together, averaged over all runs of the main grid) and UAV$\to$cloud backhaul (MB) under Min-Max ($\gamma=0.3$). For AEGIS-FL the backhaul carries only accepted updates plus sketches; its time includes sketching, scoring, detector retraining and the pairwise-mask secure sum.}
+\label{tab:overhead}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccccc}
+\toprule
+ & \multicolumn{2}{c}{CICIoT2023} & \multicolumn{2}{c}{Edge-IIoTset} & \multicolumn{2}{c}{SensIT} & \multicolumn{2}{c}{F-MNIST} & \multicolumn{2}{c}{FEMNIST} & \multicolumn{2}{c}{CIFAR-10} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Method & ms & MB & ms & MB & ms & MB & ms & MB & ms & MB & ms & MB \\
+\midrule
+FedAvg & 7.8 & 2.60 & 3.7 & 3.31 & 2.0 & 4.00 & 5.1 & 40.73 & 8.4 & 41.98 & 9.2 & 35.88 \\
+Krum & 22.5 & 2.60 & 9.6 & 3.31 & 6.0 & 4.00 & 24.0 & 40.73 & 28.8 & 41.98 & 31.1 & 35.88 \\
+TrMean & 6.8 & 2.60 & 3.2 & 3.31 & 2.2 & 4.00 & 28.5 & 40.73 & 32.5 & 41.98 & 34.6 & 35.88 \\
+Median & 6.0 & 2.60 & 2.8 & 3.31 & 2.0 & 4.00 & 25.1 & 40.73 & 27.2 & 41.98 & 26.0 & 35.88 \\
+FLTrust & 10.4 & 2.60 & 4.8 & 3.31 & 5.0 & 4.00 & 19.3 & 40.73 & 20.2 & 41.98 & 20.9 & 35.88 \\
+FLAME & 37.1 & 2.60 & 20.8 & 3.31 & 19.4 & 4.00 & 65.2 & 40.73 & 66.8 & 41.98 & 63.9 & 35.88 \\
+FLDetector & 209.1 & 2.61 & 117.6 & 3.32 & 241.6 & 4.01 & 499.1 & 40.84 & 527.5 & 42.12 & 408.5 & 35.83 \\
+FreqFed & 21.2 & 2.60 & 15.0 & 3.31 & 18.0 & 4.00 & 50.6 & 40.66 & 52.4 & 41.98 & 34.2 & 35.88 \\
+\textbf{AEGIS-FL} & 282.2 & 2.34 & 266.0 & 2.93 & 344.3 & 3.45 & 511.0 & 36.95 & 524.3 & 36.53 & 392.8 & 32.00 \\
+\midrule
+Model size (MB) & \multicolumn{2}{c}{0.056} & \multicolumn{2}{c}{0.071} & \multicolumn{2}{c}{0.086} & \multicolumn{2}{c}{0.861} & \multicolumn{2}{c}{0.888} & \multicolumn{2}{c}{0.755} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\caption{\footnotesize Edge cost under sign flip, label flip and Min-Max ($\gamma=0.3$): attackers' share of the accepted updates $\gamma^{\mathrm{eff}}$ (\%, Proposition~\ref{prop:conv}; estimated from the received share, TPR and FPR) and UAV energy per round (kJ, hovering + backhaul, 10 UAVs).}
+\label{tab:energy}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{CICIoT2023} & \multicolumn{2}{c}{Edge-IIoTset} & \multicolumn{2}{c}{SensIT} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Method & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ \\
+\midrule
+FedAvg & 30.7 & 0.08 & 30.7 & 0.10 & 30.5 & 0.12 \\
+FLTrust & 19.4 & 0.08 & 20.8 & 0.10 & 23.1 & 0.12 \\
+FLAME & 13.1 & 0.08 & 13.2 & 0.10 & 23.4 & 0.12 \\
+AEGIS-FL $-$rep. & 0.1 & 0.07 & 5.4 & 0.08 & 6.4 & 0.10 \\
+\textbf{AEGIS-FL} & 0.1 & 0.07 & 2.7 & 0.09 & 3.2 & 0.11 \\
+\midrule
+ & \multicolumn{2}{c}{F-MNIST} & \multicolumn{2}{c}{FEMNIST} & \multicolumn{2}{c}{CIFAR-10} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Method & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ \\
+\midrule
+FedAvg & 30.8 & 1.88 & 31.3 & 1.92 & 30.8 & 3.36 \\
+FLTrust & 17.7 & 2.02 & 16.4 & 2.06 & 16.9 & 3.41 \\
+FLAME & 16.3 & 2.02 & 14.9 & 2.06 & 22.2 & 3.41 \\
+AEGIS-FL $-$rep. & 3.0 & 1.84 & 8.4 & 1.88 & 9.4 & 3.28 \\
+\textbf{AEGIS-FL} & 2.0 & 1.97 & 3.4 & 1.98 & 8.9 & 3.36 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+Table~\ref{tab:overhead} reports the defense computation per round and the UAV-to-cloud traffic. Rejected updates are
+not forwarded, which reduces the backhaul under attack at the cost of $kL$ floats per trusted sketch. Table~\ref{tab:energy}
+shows the quantity that governs Proposition~\ref{prop:conv}: the attackers' share of the accepted updates falls
+from 30.5-31.3\% for FedAvg and 13.1-23.4\% for FLTrust and FLAME to
+0.1-8.9\% for AEGIS-FL, and the reputation lowers it further than
+the variant without reputation on five of the six datasets. The UAV energy per round, by contrast, is about the
+same for all defenses within about 5\%, because hovering for the round duration dominates and the backhaul is a
+small part of it; the operational saving of edge filtering is airtime and backhaul spent on useful rather than malicious
+updates, not total UAV energy.
+\FloatBarrier
+
+\subsection{Privacy-Utility Trade-off}
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{\footnotesize Privacy-utility trade-off of AEGIS-FL with user-level RDP noise at the cloud ($\delta=10^{-5}$, 300 rounds, $q=0.1$): test accuracy (\%) without attack / under Min-Max ($\gamma=0.3$).}
+\label{tab:privacy}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccc}
+\toprule
+$\varepsilon$ & CIC & EIoT & SIT & FM & FEM & C10 \\
+\midrule
+$\infty$ & 70.5 / 70.4 & 85.7 / 86.2 & 83.7 / 83.5 & 89.1 / 89.0 & 81.0 / 80.6 & 63.2 / 61.8 \\
+16 & 60.2 / 60.2 & 72.4 / 76.1 & 73.8 / 72.7 & 68.6 / 46.5 & 25.0 / 17.4 & 25.8 / 26.3 \\
+8 & 53.7 / 51.8 & 72.4 / 67.1 & 65.4 / 62.5 & 13.9 / 18.1 & 4.9 / 4.7 & 10.2 / 14.2 \\
+4 & 34.5 / 32.2 & 50.6 / 36.5 & 49.5 / 48.7 & 9.3 / 10.0 & 1.1 / 2.7 & 10.3 / 12.1 \\
+1 & 15.0 / 15.7 & 18.7 / 11.9 & 49.8 / 49.8 & 11.3 / 9.1 & 1.5 / 3.2 & 10.0 / 10.4 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+Table~\ref{tab:privacy} adds user-level RDP noise at the cloud (Proposition~\ref{prop:dp}). With $K=50$ clients per
+round the noise required for a small $\varepsilon$ is large relative to the clipped updates, so accuracy drops quickly as
+$\varepsilon$ decreases; strong user-level DP needs many more clients per round than this deployment schedules.
+
+\subsection{Discussion and Limitations}
+Five limitations remain. First, the ablation does not support the generative part of the design: a distance score on
+the same features performs as well as the VAE, and the red team adds nothing measurable; their value against attacks
+that our adaptive attacker does not model is untested. Second, distributed backdoors whose updates are dominated by
+clean data are not prevented by any evaluated defense at 30\% attackers; trigger-sensitive probes on the root set are
+a natural extension. Third, the calibration needs a clean root set and holds only approximately; the empirical
+rejection rate is therefore reported, not assumed. Fourth, UAVs must see individual updates before masking, so they
+are a semi-centralized point of trust: compromising a UAV exposes the updates of the clients it serves, even
+though the cloud still sees only masked sums. Fifth, UAVIDS-2025 and UAV-NIDD were not available for this study and
+remain to be evaluated.
+
+% \emph{Reproducibility.} All 2{,}700 runs of the main grid use fixed seeds (0--4), a pinned
+% software environment and a single shared RTX A4000; every number in the paper is generated by
+% \texttt{scripts/make\_tables.py} from \texttt{results/runs/}; per-cell standard deviations of
+% Table~\ref{tab:summary} and hyperparameter settings of every baseline are in the supplementary material.
+
+% % ============ merged from sec_conclusion.tex ============
+\FloatBarrier
+\section{Conclusion and Future Work}\label{sec:concl}
+AEGIS-FL filters poisoned updates at the UAV edge of a heterogeneous IoT/mobile federation before they reach the
+cloud. A VAE on layer-wise sketches alone was not enough: in late rounds honest non-IID updates are nearly orthogonal
+to each other and the colluding updates of optimized attacks look more typical than honest ones. Testing four
+complementary scores-VAE, norm excess per local-step budget, misalignment with a trusted reference, and
+collusion-each calibrated on clean reference updates and combined by Bonferroni-corrected conformal p-values, kept
+78.4\% mean accuracy under nine attacks across six datasets (78.9\% without attack), matched FedAvg
+when nobody attacks, and was significantly more accurate than every baseline under every attack except the weakest
+one. The measured benign rejection followed $\alpha$ but exceeded it by up to about a factor of two for
+$\alpha\ge0.05$. The filter is compatible
+with pairwise-mask secure aggregation, because the inspection happens before masking, and with user-level RDP noise,
+whose cost at 50 clients per round is large.
+
+The evaluation also shows where AEGIS-FL falls short. The ablation credits the feature design norms next to
+directions, and the calibrated combination of tests; replacing the VAE by a plain distance score, or removing the GAN
+red team, did not reduce accuracy. Distributed backdoors whose updates are dominated by clean data
+were not prevented by any evaluated defense at 30\% attackers; the calibration relies on root data that is only
+approximately exchangeable with client data; and the defense-aware attacker we built could not find harmful
+perturbations inside the calibrated region, which is evidence about this attacker, not a proof that none exists.
+Future work will target: (i) backdoor-specific scores such as trigger-sensitive probes on the root set to close the
+distributed-backdoor gap; (ii) calibration that does not require clean root data (self-supervised or cross-client
+exchangeability); (iii) stronger adaptive attackers that learn the root distribution; and (iv) validation on
+UAV-specific datasets such as UAVIDS-2025 and UAV-NIDD.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,21 @@
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Detection of malicious updates (\%), TPR/FPR per dataset: TPR averaged over the nine attacks, FPR (benign updates flagged) over all ten conditions, $\gamma=0.3$. FedAvg, trimmed mean and median do not flag clients.}
+\label{tab:detect}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & CIC & EIoT & SIT & FM & FEM & C10 \\
+\midrule
+Krum & 98/98 & 99/98 & 98/98 & 98/98 & 98/98 & 97/98 \\
+FLTrust & 49/33 & 52/39 & 40/34 & 50/30 & 51/29 & 52/27 \\
+FLAME & 79/30 & 84/29 & 63/29 & 71/33 & 70/30 & 64/36 \\
+FLDetector & 8/0 & 7/0 & 8/1 & 2/0 & 4/0 & 3/0 \\
+FreqFed & 77/31 & 81/28 & 67/29 & 71/33 & 73/31 & 64/36 \\
+\textbf{AEGIS-FL} & 81/6 & 70/8 & 62/10 & 71/5 & 69/9 & 66/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

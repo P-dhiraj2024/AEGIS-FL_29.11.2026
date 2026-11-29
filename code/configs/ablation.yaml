@@ -1,0 +1,2 @@
+base: default.yaml
+variants: [full, no_vae, no_gan, no_conformal, no_reputation]

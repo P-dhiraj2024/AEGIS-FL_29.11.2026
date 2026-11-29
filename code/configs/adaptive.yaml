@@ -1,0 +1,7 @@
+base: default.yaml
+attack:
+  type: adaptive
+  adaptive:
+    retrain_every: 10
+    buffer_rounds: 20
+    target_quantile: 0.5     # craft the most harmful update the surrogate still scores below its benign median

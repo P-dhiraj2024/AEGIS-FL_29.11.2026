@@ -1,0 +1,84 @@
+# Paper B default experiment (AEGIS-FL).  Every value below is used by src/run.py.
+seed: 0
+num_uavs: 10
+num_clients: 500
+clients_per_round: 50        # scheduled per round (10% participation)
+rounds: 300
+eval_every: 10
+data:
+  dataset: ciciot2023        # ciciot2023 | edgeiiot | sensit | fmnist | femnist | cifar10
+  dirichlet_alpha: 0.5       # FEMNIST: natural writer split
+  val_frac: 0.1              # per-client hold-out pooled into the validation set
+  root_size: 500             # server's clean root set (taken from the validation pool)
+  val_max: 5000
+train:
+  lr: 0.05                   # overridden per dataset by the tuned value (configs/lr.yaml)
+  batch: 32
+  server_lr: 1.0
+  amp_bf16: true             # bf16 autocast in local training of the image CNNs
+network:
+  area_m: 2000
+  altitude_m: 100
+  bandwidth_hz: 1.0e7        # per UAV, split equally among its scheduled clients
+  fc_hz: 2.0e9
+  env: urban
+  kappa: 1.0e-28
+  round_dt_s: 60             # mobility time step per round
+  backhaul_bps: 1.0e8
+  backhaul_p_w: 2.0
+  hotspots: 8
+  hotspot_sigma_m: 250
+  frac_mobile: 0.4           # 40% smartphones, 60% IoT sensor nodes
+  deadline_quantile: 0.95    # per-round deadline = 95th percentile of client latency
+  macs_per_cycle: 4
+attack:
+  type: none                 # none | label_flip | sign_flip | gaussian | lie | min_max | min_sum | dba | neurotoxin | adaptive
+  ratio: 0.3
+  sign_scale: 4.0
+  gauss_sigma: 1.0
+  backdoor_frac: 0.5
+  neurotoxin_ratio: 0.1
+  adaptive:
+    retrain_every: 10
+    buffer_rounds: 20
+    target_quantile: 0.9     # aggressive: stay just inside the benign 90th percentile of every test
+defense:
+  name: aegis                # aegis | fedavg | krum | trimmed_mean | median | fltrust | flame | fldetector | freqfed
+  variant: full              # full | no_norm | no_normtest | no_align | no_collusion | no_vae | no_gan | no_conformal | no_reputation
+  sketch_dim_per_layer: 64
+  norm_features: true        # append per-layer log-norm ratios to the sketch (see defense/aegis.py)
+  norm_scale: 1.0
+  dup_feature: false
+  per_coord_scale: false
+  norm_test: true            # conformal test on the largest per-layer log-norm excess (one-sided)
+  align_test: true           # conformal test on misalignment with the trusted reference direction
+  collusion_test: true       # conformal test on the max sketch cosine to another received update
+  device_aware_norm: true    # norm test compares each client with references of the same local-step budget
+  calib_source: refs         # calibration buffers hold clean root-reference scores only (cannot be poisoned)
+  aci_feedback: trusted      # adaptive alpha uses the error on trusted clients + references
+  vae_latent: 16
+  score_weight_omega: 1.0
+  conformal_alpha: 0.05
+  aci_eps: 0.005
+  calib_buffer: 200
+  gan_retrain_every: 10
+  gan_nu: 0.1
+  pretrain_steps: 200
+  retrain_steps: 50
+  vae_buffer: 2000
+  reputation_beta: 0.8
+  reputation_min: 0.3
+  reputation_init: 0.5
+  trust_min: 0.55
+  probe_prob: 0.02
+  n_ref: 16                  # reference shards per round (root half B)
+  n_ref_init: 100            # round-1 pre-training shards
+  ref_shard_size: 50
+  ref_alpha: 0.5
+  clip_mult: 1.5
+  flame_lambda: 0.001
+  fld_window: 10
+privacy:
+  secure_agg: pairwise       # pairwise | none
+  dp_epsilon: .inf           # finite value -> RDP-calibrated Gaussian noise (privacy experiment)
+  dp_delta: 1.0e-5

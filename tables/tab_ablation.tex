@@ -1,0 +1,24 @@
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Ablation: test accuracy (\%) averaged over sign flip, label flip and Min-Max ($\gamma=0.3$), and benign rejection rate (\%, same runs).}
+\label{tab:ablation}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lccccccc}
+\toprule
+Variant & CIC & EIoT & SIT & FM & FEM & C10 & Rej. \\
+\midrule
+AEGIS-FL (full) & 70.3 & 85.7 & 83.3 & 88.8 & 80.3 & 59.8 & 7.0 \\
+$-$norm features (Eq.~\eqref{eq:sketch} only) & 68.6 & 83.9 & 82.2 & 87.6 & 79.6 & 55.3 & 7.3 \\
+$-$norm test & 69.9 & 84.6 & 83.2 & 88.4 & 80.3 & 57.2 & 7.5 \\
+$-$alignment test & 70.2 & 85.4 & 83.5 & 88.9 & 80.4 & 59.6 & 7.2 \\
+$-$collusion test & 68.7 & 85.4 & 80.5 & 87.8 & 78.8 & 51.7 & 5.3 \\
+$-$VAE (distance score) & 70.3 & 85.5 & 83.6 & 88.9 & 80.5 & 60.4 & 6.7 \\
+$-$GAN red team & 70.2 & 85.3 & 83.4 & 88.8 & 80.6 & 59.5 & 7.1 \\
+$-$online conformal & 70.2 & 85.2 & 83.0 & 88.8 & 78.5 & 59.1 & 9.4 \\
+$-$reputation & 70.0 & 85.1 & 82.3 & 88.6 & 78.8 & 59.5 & 9.9 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

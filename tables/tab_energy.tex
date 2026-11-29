@@ -1,0 +1,32 @@
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Edge cost under sign flip, label flip and Min-Max ($\gamma=0.3$): attackers' share of the accepted updates $\gamma^{\mathrm{eff}}$ (\%, Proposition~\ref{prop:conv}; estimated from the received share, TPR and FPR) and UAV energy per round (kJ, hovering + backhaul, 10 UAVs).}
+\label{tab:energy}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{CICIoT2023} & \multicolumn{2}{c}{Edge-IIoTset} & \multicolumn{2}{c}{SensIT} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Method & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ \\
+\midrule
+FedAvg & 30.7 & 0.08 & 30.7 & 0.10 & 30.5 & 0.12 \\
+FLTrust & 19.4 & 0.08 & 20.8 & 0.10 & 23.1 & 0.12 \\
+FLAME & 13.1 & 0.08 & 13.2 & 0.10 & 23.4 & 0.12 \\
+AEGIS-FL $-$rep. & 0.1 & 0.07 & 5.4 & 0.08 & 6.4 & 0.10 \\
+\textbf{AEGIS-FL} & 0.1 & 0.07 & 2.7 & 0.09 & 3.2 & 0.11 \\
+\midrule
+ & \multicolumn{2}{c}{F-MNIST} & \multicolumn{2}{c}{FEMNIST} & \multicolumn{2}{c}{CIFAR-10} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Method & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ & $\gamma^{\mathrm{eff}}$ & kJ \\
+\midrule
+FedAvg & 30.8 & 1.88 & 31.3 & 1.92 & 30.8 & 3.36 \\
+FLTrust & 17.7 & 2.02 & 16.4 & 2.06 & 16.9 & 3.41 \\
+FLAME & 16.3 & 2.02 & 14.9 & 2.06 & 22.2 & 3.41 \\
+AEGIS-FL $-$rep. & 3.0 & 1.84 & 8.4 & 1.88 & 9.4 & 3.28 \\
+\textbf{AEGIS-FL} & 2.0 & 1.97 & 3.4 & 1.98 & 8.9 & 3.36 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

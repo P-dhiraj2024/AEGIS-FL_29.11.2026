@@ -1,0 +1,28 @@
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Overhead per round: defence computation (ms, measured on one shared RTX A4000, all UAVs together, averaged over all runs of the main grid) and UAV$\to$cloud backhaul (MB) under Min-Max ($\gamma=0.3$). For AEGIS-FL the backhaul carries only accepted updates plus sketches; its time includes sketching, scoring, detector retraining and the pairwise-mask secure sum.}
+\label{tab:overhead}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccccccccccc}
+\toprule
+ & \multicolumn{2}{c}{CICIoT2023} & \multicolumn{2}{c}{Edge-IIoTset} & \multicolumn{2}{c}{SensIT} & \multicolumn{2}{c}{F-MNIST} & \multicolumn{2}{c}{FEMNIST} & \multicolumn{2}{c}{CIFAR-10} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Method & ms & MB & ms & MB & ms & MB & ms & MB & ms & MB & ms & MB \\
+\midrule
+FedAvg & 7.8 & 2.60 & 3.7 & 3.31 & 2.0 & 4.00 & 5.1 & 40.73 & 8.4 & 41.98 & 9.2 & 35.88 \\
+Krum & 22.5 & 2.60 & 9.6 & 3.31 & 6.0 & 4.00 & 24.0 & 40.73 & 28.8 & 41.98 & 31.1 & 35.88 \\
+TrMean & 6.8 & 2.60 & 3.2 & 3.31 & 2.2 & 4.00 & 28.5 & 40.73 & 32.5 & 41.98 & 34.6 & 35.88 \\
+Median & 6.0 & 2.60 & 2.8 & 3.31 & 2.0 & 4.00 & 25.1 & 40.73 & 27.2 & 41.98 & 26.0 & 35.88 \\
+FLTrust & 10.4 & 2.60 & 4.8 & 3.31 & 5.0 & 4.00 & 19.3 & 40.73 & 20.2 & 41.98 & 20.9 & 35.88 \\
+FLAME & 37.1 & 2.60 & 20.8 & 3.31 & 19.4 & 4.00 & 65.2 & 40.73 & 66.8 & 41.98 & 63.9 & 35.88 \\
+FLDetector & 209.1 & 2.61 & 117.6 & 3.32 & 241.6 & 4.01 & 499.1 & 40.84 & 527.5 & 42.12 & 408.5 & 35.83 \\
+FreqFed & 21.2 & 2.60 & 15.0 & 3.31 & 18.0 & 4.00 & 50.6 & 40.66 & 52.4 & 41.98 & 34.2 & 35.88 \\
+\textbf{AEGIS-FL} & 282.2 & 2.34 & 266.0 & 2.93 & 344.3 & 3.45 & 511.0 & 36.95 & 524.3 & 36.53 & 392.8 & 32.00 \\
+\midrule
+Model size (MB) & \multicolumn{2}{c}{0.056} & \multicolumn{2}{c}{0.071} & \multicolumn{2}{c}{0.086} & \multicolumn{2}{c}{0.861} & \multicolumn{2}{c}{0.888} & \multicolumn{2}{c}{0.755} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

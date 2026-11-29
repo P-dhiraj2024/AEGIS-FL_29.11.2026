@@ -1,0 +1,26 @@
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\caption{Backdoor attack success rate (\%, lower is better, average of rounds 260--300, mean$\pm$std over seeds), DBA and Neurotoxin, $\gamma=0.3$. Bold: lowest per column.}
+\label{tab:asr}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccccccccccc}
+\toprule
+ & \multicolumn{2}{c}{CICIoT2023} & \multicolumn{2}{c}{Edge-IIoTset} & \multicolumn{2}{c}{SensIT} & \multicolumn{2}{c}{F-MNIST} & \multicolumn{2}{c}{FEMNIST} & \multicolumn{2}{c}{CIFAR-10} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Method & DBA & NT & DBA & NT & DBA & NT & DBA & NT & DBA & NT & DBA & NT \\
+\midrule
+FedAvg & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 50.2$\pm$50.0 & 64.2$\pm$45.7 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.0$\pm$0.3 & 92.9$\pm$0.4 \\
+Krum & \textbf{0.0$\pm$0.1} & 99.9$\pm$0.0 & \textbf{40.0$\pm$54.8} & 99.6$\pm$0.9 & \textbf{100.0$\pm$0.0} & 100.0$\pm$0.0 & \textbf{5.7$\pm$1.8} & 100.0$\pm$0.0 & \textbf{22.9$\pm$43.1} & 100.0$\pm$0.0 & 98.1$\pm$0.5 & 98.1$\pm$0.3 \\
+TrMean & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & \textbf{100.0$\pm$0.0} & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 99.8$\pm$0.1 & 94.4$\pm$0.3 & 92.8$\pm$0.4 \\
+Median & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 94.3$\pm$0.3 & 94.6$\pm$0.5 \\
+FLTrust & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 80.0$\pm$44.7 & 80.0$\pm$44.7 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & \textbf{93.7$\pm$1.0} & 92.3$\pm$0.8 \\
+FLAME & 100.0$\pm$0.0 & 99.9$\pm$0.0 & 60.0$\pm$54.8 & 60.0$\pm$54.8 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.6$\pm$0.6 & 95.3$\pm$0.4 \\
+FLDetector & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 50.2$\pm$50.0 & 64.2$\pm$45.7 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.0$\pm$0.4 & 93.4$\pm$0.6 \\
+FreqFed & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 95.4$\pm$0.7 & 94.1$\pm$0.8 \\
+\textbf{AEGIS-FL} & 100.0$\pm$0.0 & \textbf{0.1$\pm$0.3} & 100.0$\pm$0.0 & \textbf{40.0$\pm$54.8} & 100.0$\pm$0.0 & 100.0$\pm$0.0 & 99.3$\pm$1.6 & \textbf{15.1$\pm$5.4} & 99.8$\pm$0.3 & \textbf{92.9$\pm$14.3} & 94.4$\pm$0.3 & \textbf{33.3$\pm$17.6} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
